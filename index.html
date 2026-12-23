@@ -510,6 +510,22 @@
             </button>
         </div>
 
+        <!-- Gerenciar Turmas Cadastradas -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden mb-6">
+            <div class="p-5 border-b border-slate-100 bg-sky-50/50 flex items-center justify-between">
+                <div>
+                    <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                        <i class="fa-solid fa-users text-sky-600"></i>
+                        Turmas Cadastradas
+                    </h2>
+                    <p class="text-xs text-slate-600 mt-0.5">Gerencie ou exclua turmas existentes.</p>
+                </div>
+                <span id="badge-turmas" class="px-2.5 py-1 text-xs bg-sky-100 text-sky-800 rounded-full font-semibold">0</span>
+            </div>
+            <div id="lista-turmas-config" class="divide-y divide-slate-100"></div>
+        </div>
+
+        <!-- Não frequenta -->
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
             <div class="p-5 border-b border-slate-100 bg-amber-50/50 flex items-center justify-between">
                 <div>
@@ -730,6 +746,23 @@
         </div>
     </div>
 
+    <!-- Modal: Confirmar Exclusão de Turma -->
+    <div id="modal-excluir-turma" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-40 hidden items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-bold text-slate-900">Excluir Turma</h3>
+                <button type="button" onclick="fecharModal('modal-excluir-turma')" class="text-slate-400 hover:text-slate-600 cursor-pointer"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <p class="text-sm text-slate-600 mb-5">
+                Tem certeza que deseja excluir permanentemente a turma <strong id="excluir-nome-turma" class="text-slate-900"></strong>? Todos os alunos, chamadas, conteúdos e pontos desta turma serão removidos.
+            </p>
+            <div class="flex justify-end gap-2">
+                <button type="button" onclick="fecharModal('modal-excluir-turma')" class="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded-xl font-medium cursor-pointer">Cancelar</button>
+                <button type="button" onclick="confirmarExclusaoTurma()" class="px-5 py-2 text-sm bg-rose-600 hover:bg-rose-700 text-white rounded-xl font-semibold shadow-sm cursor-pointer">Excluir Turma</button>
+            </div>
+        </div>
+    </div>
+
     <!-- Modal: Nova Turma -->
     <div id="modal-turma" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-40 hidden items-center justify-center p-4 no-print">
         <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl">
@@ -849,6 +882,7 @@
         let dataSelecionada = hoje;
         let alunoParaTransferirId = null;
         let alunoParaExcluirId = null;
+        let turmaParaExcluirId = null;
         let seletorPontoAberto = null;
 
         const CORES_PONTOS = [
@@ -968,6 +1002,7 @@
             renderizarChamada();
             renderizarConteudoDia();
             renderizarHistoricoConteudos();
+            renderizarTurmasConfig();
             renderizarTransferidos();
             renderizarSistemaPontos();
         }
@@ -1026,7 +1061,62 @@
             document.getElementById('barra-controle-turma').classList.add('hidden');
             document.getElementById('conteudo-principal-turma').classList.add('hidden');
             document.getElementById('tela-configuracoes').classList.remove('hidden');
+            renderizarTurmasConfig();
             renderizarTransferidos();
+        }
+
+        function renderizarTurmasConfig() {
+            const container = document.getElementById('lista-turmas-config');
+            const badge = document.getElementById('badge-turmas');
+            if (!container) return;
+            if (badge) badge.textContent = dbState.turmas.length;
+
+            container.innerHTML = dbState.turmas.map(t => {
+                const ativos = t.alunos.filter(a => a.ativo).length;
+                const total = t.alunos.length;
+                const podeExcluir = dbState.turmas.length > 1;
+                return `
+                    <div class="p-4 sm:p-5 flex items-center justify-between gap-3 hover:bg-slate-50 transition">
+                        <div>
+                            <p class="text-sm font-bold text-slate-900">${esc(t.nome)}</p>
+                            <p class="text-xs text-slate-500">${ativos} ${ativos === 1 ? 'aluno ativo' : 'alunos ativos'} • ${total} no total</p>
+                        </div>
+                        <button type="button" onclick="abrirModalExcluirTurma('${t.id}')" ${podeExcluir ? '' : 'disabled title="Não é possível excluir a única turma"'} class="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg font-medium border transition ${podeExcluir ? 'text-rose-700 bg-rose-50 hover:bg-rose-100 border-rose-200 cursor-pointer' : 'text-slate-400 bg-slate-100 border-slate-200 cursor-not-allowed'}">
+                            <i class="fa-solid fa-trash"></i>
+                            <span>Excluir Turma</span>
+                        </button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function abrirModalExcluirTurma(turmaId) {
+            if (dbState.turmas.length <= 1) {
+                mostrarToast('Não é possível excluir a única turma do sistema.', 'info');
+                return;
+            }
+            const turma = dbState.turmas.find(t => t.id === turmaId);
+            if (!turma) return;
+            turmaParaExcluirId = turmaId;
+            document.getElementById('excluir-nome-turma').textContent = turma.nome;
+            const modal = document.getElementById('modal-excluir-turma');
+            if (modal) {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            }
+        }
+
+        function confirmarExclusaoTurma() {
+            if (!turmaParaExcluirId || dbState.turmas.length <= 1) return;
+            dbState.turmas = dbState.turmas.filter(t => t.id !== turmaParaExcluirId);
+            if (dbState.turmaAtualId === turmaParaExcluirId) {
+                dbState.turmaAtualId = dbState.turmas[0]?.id || '';
+            }
+            turmaParaExcluirId = null;
+            fecharModal('modal-excluir-turma');
+            renderizarTudo();
+            salvarCacheOffline();
+            mostrarToast('Turma excluída permanentemente.');
         }
 
         function renderizarSeletorTurmas() {
@@ -1950,6 +2040,8 @@
         window.reativarAluno = reativarAluno;
         window.abrirModalExcluirAluno = abrirModalExcluirAluno;
         window.confirmarExclusaoAluno = confirmarExclusaoAluno;
+        window.abrirModalExcluirTurma = abrirModalExcluirTurma;
+        window.confirmarExclusaoTurma = confirmarExclusaoTurma;
         window.abrirModalTurma = abrirModalTurma;
         window.confirmarNovaTurma = confirmarNovaTurma;
         window.abrirModalRelatorio = abrirModalRelatorio;
@@ -2024,20 +2116,10 @@
             }, 350);
         }
 
-        // Conecta o hook global chamado por salvarCacheOffline()
         window.__agendarSalvamentoFirestore = agendarSalvamentoFirestore;
-        window.salvarCacheOffline = function() {
-            if (typeof salvarCacheLocalOriginal === 'function') {
-                salvarCacheLocalOriginal();
-            }
-            agendarSalvamentoFirestore();
-        };
 
         async function iniciarFirebase() {
             try {
-                // =========================================================================
-                // CHAVES DO SEU PROJETO FIREBASE (diario-de-classe-9b9a8)
-                // =========================================================================
                 const MEU_FIREBASE_CONFIG = {
                     apiKey: "AIzaSyDEtkuabaQmIe9jwAeSrv_fLsN9w6GUZZ8",
                     authDomain: "diario-de-classe-9b9a8.firebaseapp.com",
@@ -2050,8 +2132,10 @@
                 };
 
                 let firebaseConfig = null;
+                let usandoConfigPropria = false;
                 if (MEU_FIREBASE_CONFIG.apiKey && MEU_FIREBASE_CONFIG.projectId) {
                     firebaseConfig = MEU_FIREBASE_CONFIG;
+                    usandoConfigPropria = true;
                 } else if (typeof __firebase_config !== 'undefined') {
                     firebaseConfig = JSON.parse(__firebase_config);
                 } else {
@@ -2063,7 +2147,7 @@
                 db = getFirestore(app);
                 auth = getAuth(app);
 
-                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                if (!usandoConfigPropria && typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
                     await signInWithCustomToken(auth, __initial_auth_token);
                 } else {
                     await signInAnonymously(auth);
@@ -2094,7 +2178,6 @@
                             }
                         }
                     } else {
-                        // Primeiro acesso: envia o estado atual para a nuvem
                         salvarNoFirestore();
                     }
                 }, (error) => {
