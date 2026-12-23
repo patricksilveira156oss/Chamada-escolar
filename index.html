@@ -1,0 +1,2091 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Diário de Classe - Chamada Escolar</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- html2pdf.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+        }
+        .tab-active {
+            border-bottom: 3px solid #0284c7;
+            color: #0284c7;
+            font-weight: 600;
+        }
+        .print-only {
+            display: none;
+        }
+        .page-break {
+            page-break-before: always;
+            break-before: page;
+        }
+        .relatorio-tabela {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .relatorio-tabela th,
+        .relatorio-tabela td {
+            border: 1px solid #cbd5e1;
+            padding: 6px 8px;
+        }
+        .relatorio-tabela thead th {
+            background-color: #e2e8f0;
+            color: #0f172a;
+            font-weight: 700;
+        }
+        .relatorio-tabela tbody tr:nth-child(odd) {
+            background-color: #ffffff;
+        }
+        .relatorio-tabela tbody tr:nth-child(even) {
+            background-color: #f1f5f9;
+        }
+        .relatorio-tabela.tabela-densa {
+            font-size: 7.5px;
+            table-layout: fixed;
+        }
+        .relatorio-tabela.tabela-densa th,
+        .relatorio-tabela.tabela-densa td {
+            padding: 2px 1px !important;
+            line-height: 1.1;
+            text-align: center;
+        }
+        .relatorio-tabela.tabela-densa th.col-mat,
+        .relatorio-tabela.tabela-densa td.col-mat {
+            width: 24px;
+            text-align: center;
+        }
+        .relatorio-tabela.tabela-densa th.col-nome,
+        .relatorio-tabela.tabela-densa td.col-nome {
+            width: 155px;
+            text-align: left;
+            padding: 2px 4px !important;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .relatorio-tabela.tabela-densa th.col-dia {
+            writing-mode: vertical-rl;
+            transform: rotate(180deg);
+            height: 44px;
+            width: 13px;
+            font-size: 6.5px;
+            padding: 2px 0 !important;
+            white-space: nowrap;
+        }
+        .relatorio-tabela.tabela-densa th.col-freq,
+        .relatorio-tabela.tabela-densa td.col-freq {
+            width: 30px;
+            font-weight: 700;
+        }
+        @media print {
+            body {
+                background: #ffffff !important;
+                color: #000000 !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .print-only {
+                display: block !important;
+            }
+            @page {
+                size: A4 landscape;
+                margin: 5mm;
+            }
+            table {
+                width: 100%;
+                border-collapse: collapse;
+                font-size: 10px;
+            }
+            th, td {
+                border: 1px solid #94a3b8 !important;
+                padding: 4px 6px !important;
+            }
+            .relatorio-tabela.tabela-densa th,
+            .relatorio-tabela.tabela-densa td {
+                padding: 1.5px 1px !important;
+                font-size: 7px !important;
+            }
+            .relatorio-tabela.tabela-densa th.col-dia {
+                font-size: 6.2px !important;
+                height: 40px !important;
+            }
+            th {
+                background-color: #e2e8f0 !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+            .relatorio-tabela tbody tr:nth-child(even) {
+                background-color: #f1f5f9 !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+        }
+    </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col">
+
+    <!-- Tela de Bloqueio por Senha (CK789) -->
+    <div id="tela-login" class="fixed inset-0 z-50 bg-gradient-to-br from-slate-900 via-slate-800 to-sky-900 flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-8 text-center border border-slate-100">
+            <div class="w-16 h-16 mx-auto mb-5 bg-gradient-to-br from-sky-600 to-emerald-600 text-white rounded-2xl shadow-md flex items-center justify-center">
+                <i class="fa-solid fa-lock text-2xl"></i>
+            </div>
+            <h1 class="text-xl font-bold text-slate-900">Diário de Classe</h1>
+            <p class="text-xs text-slate-500 mt-1 mb-6">Recreacionista: Patrick Bortoli da Silveira</p>
+
+            <form onsubmit="verificarSenhaLogin(event)" class="space-y-4 text-left">
+                <div>
+                    <label for="input-senha-login" class="block text-xs font-semibold text-slate-600 uppercase mb-1.5">Senha de Acesso</label>
+                    <div class="relative">
+                        <input type="password" id="input-senha-login" required autocomplete="current-password" placeholder="Digite sua senha..." class="w-full pl-4 pr-11 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-sky-500 focus:border-sky-500 outline-none text-sm transition">
+                        <button type="button" onclick="alternarVisibilidadeSenha('input-senha-login', 'icon-olho-login')" aria-label="Mostrar ou ocultar senha" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer p-1">
+                            <i id="icon-olho-login" class="fa-solid fa-eye"></i>
+                        </button>
+                    </div>
+                    <p id="erro-senha-login" class="hidden text-xs text-rose-600 font-medium mt-1.5 flex items-center gap-1.5">
+                        <i class="fa-solid fa-circle-exclamation"></i>
+                        <span>Senha incorreta. Tente novamente.</span>
+                    </p>
+                </div>
+
+                <button type="submit" class="w-full py-3 bg-gradient-to-r from-sky-600 to-emerald-600 hover:from-sky-700 hover:to-emerald-700 text-white text-sm font-semibold rounded-xl shadow-md transition cursor-pointer flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-right-to-bracket"></i>
+                    <span>Entrar no Sistema</span>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 hidden no-print">
+        <div class="bg-slate-800 text-white px-5 py-3 rounded-xl shadow-lg flex items-center gap-3">
+            <i id="toast-icon" class="fa-solid fa-circle-check text-emerald-400"></i>
+            <span id="toast-message" class="text-sm font-medium"></span>
+        </div>
+    </div>
+
+    <!-- Cabeçalho -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 no-print shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="bg-gradient-to-br from-sky-600 to-emerald-600 text-white p-2.5 rounded-xl shadow-sm">
+                        <i class="fa-solid fa-book-open text-xl"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-lg sm:text-xl font-bold text-slate-900 leading-tight">Diário de Classe</h1>
+                        <p class="text-xs text-slate-500">Recreacionista: Patrick Bortoli da Silveira</p>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+                    <div id="save-status" class="flex items-center gap-2 text-xs px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-medium">
+                        <i id="save-status-icon" class="fa-solid fa-cloud"></i>
+                        <span id="save-status-text">Conectando à nuvem...</span>
+                    </div>
+
+                    <button type="button" onclick="exportarBackupJSON()" class="inline-flex items-center gap-1.5 px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-medium rounded-xl transition border border-slate-200 cursor-pointer">
+                        <i class="fa-solid fa-download"></i>
+                        <span class="hidden sm:inline">Backup</span>
+                    </button>
+
+                    <button type="button" onclick="document.getElementById('input-importar-json').click()" class="inline-flex items-center gap-1.5 px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-medium rounded-xl transition border border-slate-200 cursor-pointer">
+                        <i class="fa-solid fa-upload"></i>
+                        <span class="hidden sm:inline">Importar</span>
+                    </button>
+                    <input type="file" id="input-importar-json" accept="application/json" onchange="importarBackupJSON(event)" class="hidden">
+
+                    <button type="button" onclick="encerrarDiaESalvar()" class="inline-flex items-center gap-2 px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-medium rounded-xl transition shadow-sm cursor-pointer">
+                        <i class="fa-solid fa-check"></i>
+                        <span class="hidden sm:inline">Encerrar Dia e Salvar</span>
+                    </button>
+
+                    <button type="button" onclick="abrirModalEncerrarPeriodo()" class="inline-flex items-center gap-2 px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold rounded-xl transition shadow-sm cursor-pointer">
+                        <i class="fa-solid fa-calendar-check"></i>
+                        <span>Encerrar Período</span>
+                    </button>
+
+                    <button type="button" onclick="abrirModalRelatorio()" class="inline-flex items-center gap-2 px-4 py-2 bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-semibold rounded-xl transition shadow-sm cursor-pointer">
+                        <i class="fa-solid fa-print"></i>
+                        <span class="hidden sm:inline">Relatório / Imprimir</span>
+                    </button>
+
+                    <button type="button" onclick="irParaSistemaPontos()" class="inline-flex items-center gap-2 px-3.5 py-2 bg-amber-500 hover:bg-amber-600 text-white text-xs sm:text-sm font-semibold rounded-xl transition shadow-sm cursor-pointer">
+                        <i class="fa-solid fa-star"></i>
+                        <span>Sistema de Pontos</span>
+                    </button>
+
+                    <button type="button" onclick="bloquearSistema()" title="Bloquear sistema" class="inline-flex items-center gap-1.5 px-3 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs sm:text-sm font-medium rounded-xl transition border border-rose-200 cursor-pointer">
+                        <i class="fa-solid fa-lock"></i>
+                        <span class="hidden sm:inline">Sair</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Tela Inicial -->
+    <section id="tela-inicial" class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 flex-grow w-full no-print">
+        <div class="text-center mb-10">
+            <h2 class="text-2xl sm:text-3xl font-bold text-slate-900">Bem-vindo ao Diário de Classe</h2>
+            <p class="text-sm text-slate-500 mt-1">Selecione a turma para iniciar a chamada ou acesse as configurações.</p>
+        </div>
+        <div id="grid-turmas-inicial" class="grid grid-cols-1 sm:grid-cols-2 gap-6 max-w-2xl mx-auto"></div>
+        <div class="flex justify-center mt-10">
+            <button type="button" onclick="abrirConfiguracoes()" class="inline-flex items-center gap-2.5 px-6 py-3 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 rounded-2xl text-sm font-semibold shadow-sm transition cursor-pointer">
+                <i class="fa-solid fa-gear text-slate-500"></i>
+                <span>Configurações</span>
+            </button>
+        </div>
+    </section>
+
+    <!-- Barra de Controle da Turma -->
+    <section id="barra-controle-turma" class="hidden bg-slate-50 border-b border-slate-200 no-print">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div class="flex flex-wrap items-center gap-3">
+                    <button type="button" onclick="voltarParaInicio()" class="inline-flex items-center gap-2 px-3.5 py-2 bg-white hover:bg-slate-100 text-slate-700 text-sm font-semibold rounded-xl border border-slate-300 shadow-sm transition cursor-pointer">
+                        <i class="fa-solid fa-arrow-left"></i>
+                        <span>Voltar</span>
+                    </button>
+                    <div class="flex items-center gap-2 bg-white px-3 py-2 rounded-xl border border-slate-300 shadow-sm">
+                        <i class="fa-solid fa-users text-sky-600"></i>
+                        <label for="select-turma" class="text-xs font-semibold text-slate-500 uppercase">Turma:</label>
+                        <select id="select-turma" onchange="trocarTurma()" class="text-sm font-semibold text-slate-800 bg-transparent focus:outline-none cursor-pointer pr-2"></select>
+                    </div>
+                    <div class="flex items-center gap-2 bg-white px-3 py-2 rounded-xl border border-slate-300 shadow-sm">
+                        <i class="fa-solid fa-calendar-day text-emerald-600"></i>
+                        <label for="input-data" class="text-xs font-semibold text-slate-500 uppercase">Data:</label>
+                        <input type="date" id="input-data" onchange="mudarData()" class="text-sm font-semibold text-slate-800 bg-transparent focus:outline-none cursor-pointer">
+                    </div>
+                </div>
+                <button type="button" onclick="abrirConfiguracoes()" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-slate-800 hover:bg-slate-900 text-white text-sm font-medium rounded-xl transition shadow-sm cursor-pointer">
+                    <i class="fa-solid fa-gear"></i>
+                    <span>Configurações</span>
+                </button>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4">
+                <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm flex items-center gap-3">
+                    <div class="p-2.5 bg-sky-100 text-sky-700 rounded-lg"><i class="fa-solid fa-user-check"></i></div>
+                    <div>
+                        <p class="text-xs text-slate-500 font-medium">Alunos Ativos</p>
+                        <p id="resumo-ativos" class="text-xl font-bold text-slate-900">0</p>
+                    </div>
+                </div>
+                <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm flex items-center gap-3">
+                    <div class="p-2.5 bg-emerald-100 text-emerald-700 rounded-lg"><i class="fa-solid fa-check-double"></i></div>
+                    <div>
+                        <p class="text-xs text-slate-500 font-medium">Presentes Hoje</p>
+                        <p id="resumo-presentes" class="text-xl font-bold text-emerald-600">0</p>
+                    </div>
+                </div>
+                <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm flex items-center gap-3">
+                    <div class="p-2.5 bg-rose-100 text-rose-700 rounded-lg"><i class="fa-solid fa-user-xmark"></i></div>
+                    <div>
+                        <p class="text-xs text-slate-500 font-medium">Faltas Hoje</p>
+                        <p id="resumo-faltas" class="text-xl font-bold text-rose-600">0</p>
+                    </div>
+                </div>
+                <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm flex items-center gap-3">
+                    <div class="p-2.5 bg-amber-100 text-amber-700 rounded-lg"><i class="fa-solid fa-user-slash"></i></div>
+                    <div>
+                        <p class="text-xs text-slate-500 font-medium">Não frequenta</p>
+                        <p id="resumo-transferidos" class="text-xl font-bold text-amber-600">0</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Conteúdo Principal da Turma -->
+    <main id="conteudo-principal-turma" class="hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-grow w-full no-print">
+        <div class="flex border-b border-slate-200 mb-6 overflow-x-auto">
+            <button id="tab-chamada" type="button" onclick="mudarAba('chamada')" class="tab-active px-5 py-3 text-sm whitespace-nowrap transition cursor-pointer flex items-center gap-2">
+                <i class="fa-solid fa-clipboard-user"></i>
+                <span>Chamada e Diário de Classe</span>
+            </button>
+            <button id="tab-conteudos" type="button" onclick="mudarAba('conteudos')" class="px-5 py-3 text-sm text-slate-600 hover:text-slate-900 whitespace-nowrap transition cursor-pointer flex items-center gap-2">
+                <i class="fa-solid fa-chalkboard-user"></i>
+                <span>Histórico de Conteúdos</span>
+            </button>
+            <button id="tab-pontos" type="button" onclick="mudarAba('pontos')" class="px-5 py-3 text-sm text-slate-600 hover:text-slate-900 whitespace-nowrap transition cursor-pointer flex items-center gap-2">
+                <i class="fa-solid fa-star"></i>
+                <span>Sistema de Pontos</span>
+            </button>
+        </div>
+
+        <div id="view-chamada" class="space-y-6">
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-base font-bold text-slate-900">Lista de Chamada (Alunos Ativos)</h2>
+                        <p id="subtitulo-chamada" class="text-xs text-slate-500">Marque Presente (P), Falta (F) ou Falta Justificada (FJ)</p>
+                    </div>
+                    <button type="button" onclick="marcarTodosPresentes()" class="inline-flex items-center justify-center gap-2 px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-lg text-xs font-semibold transition cursor-pointer">
+                        <i class="fa-solid fa-check-double"></i>
+                        <span>Marcar todos presentes</span>
+                    </button>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50 text-slate-500 text-xs uppercase tracking-wider border-b border-slate-200">
+                                <th class="py-3 px-4 w-20">Nº / Mat.</th>
+                                <th class="py-3 px-4">Nome do Aluno</th>
+                                <th class="py-3 px-4 text-center">Frequência Hoje</th>
+                                <th class="py-3 px-4 text-center hidden sm:table-cell">Aulas Dadas</th>
+                                <th class="py-3 px-4 text-center hidden sm:table-cell">Total Faltas</th>
+                                <th class="py-3 px-4 text-right w-36">Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="lista-alunos-ativos" class="divide-y divide-slate-100 text-sm"></tbody>
+                    </table>
+                </div>
+                <div id="empty-ativos" class="hidden py-12 text-center">
+                    <i class="fa-solid fa-users-slash text-4xl text-slate-300 mb-3"></i>
+                    <p class="text-slate-600 font-medium">Nenhum aluno ativo nesta turma.</p>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+                <div>
+                    <h2 class="text-base font-bold text-slate-900">Conteúdos Trabalhados no Dia</h2>
+                    <p class="text-xs text-slate-500">Salvo automaticamente junto com a chamada diária.</p>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                        <label for="conteudo-disciplina" class="block text-xs font-semibold text-slate-600 uppercase mb-1">Disciplina / Componente</label>
+                        <input type="text" id="conteudo-disciplina" oninput="salvarConteudoDia()" placeholder="Ex: Matemática, Português..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-sky-500 outline-none text-sm">
+                    </div>
+                    <div class="md:col-span-2">
+                        <label for="conteudo-texto" class="block text-xs font-semibold text-slate-600 uppercase mb-1">Conteúdo / Atividade Desenvolvida</label>
+                        <textarea id="conteudo-texto" rows="3" oninput="salvarConteudoDia()" placeholder="Descreva os conteúdos trabalhados hoje..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-sky-500 outline-none text-sm"></textarea>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="view-conteudos" class="hidden">
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="p-4 sm:p-5 border-b border-slate-100">
+                    <h2 class="text-base font-bold text-slate-900">Histórico de Conteúdos Trabalhados</h2>
+                    <p class="text-xs text-slate-500">Clique em "Editar dia" para abrir a chamada e o conteúdo daquela data.</p>
+                </div>
+                <div id="lista-historico-conteudos" class="divide-y divide-slate-100"></div>
+                <div id="empty-conteudos" class="hidden py-12 text-center">
+                    <i class="fa-solid fa-book-open text-4xl text-slate-300 mb-3"></i>
+                    <p class="text-slate-600 font-medium">Nenhum conteúdo registrado ainda.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- ABA: SISTEMA DE PONTOS -->
+        <div id="view-pontos" class="hidden space-y-6">
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-base font-bold text-slate-900">Sistema de Pontos (Histórico Contínuo)</h2>
+                        <p id="subtitulo-pontos" class="text-xs text-slate-500">Todos os dias lançados ficam salvos automaticamente em sequência contínua.</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" onclick="concluirPontuacao()" class="inline-flex items-center justify-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs sm:text-sm font-semibold shadow-sm transition cursor-pointer">
+                            <i class="fa-solid fa-arrows-rotate"></i>
+                            <span>Atualizar Tabela</span>
+                        </button>
+                        <button type="button" onclick="concluirPontuacao()" class="inline-flex items-center justify-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs sm:text-sm font-semibold shadow-sm transition cursor-pointer">
+                            <i class="fa-solid fa-award"></i>
+                            <span>Concluir Pontuação</span>
+                        </button>
+                    </div>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-sm">
+                        <thead>
+                            <tr id="pontos-cabecalho-tabela" class="bg-slate-50 text-slate-500 text-xs uppercase tracking-wider border-b border-slate-200"></tr>
+                        </thead>
+                        <tbody id="lista-alunos-pontos" class="divide-y divide-slate-100"></tbody>
+                    </table>
+                </div>
+                <div id="empty-pontos" class="hidden py-12 text-center">
+                    <i class="fa-solid fa-star text-4xl text-slate-300 mb-3"></i>
+                    <p class="text-slate-600 font-medium">Nenhum aluno ativo nesta turma.</p>
+                </div>
+            </div>
+
+            <!-- Resumo após Concluir Pontuação -->
+            <div id="resumo-pontos-container" class="hidden bg-white rounded-2xl border border-indigo-200 shadow-sm overflow-hidden">
+                <div class="p-4 sm:p-5 border-b border-indigo-100 bg-indigo-50/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <h3 class="text-base font-bold text-indigo-950 flex items-center gap-2">
+                            <i class="fa-solid fa-trophy text-amber-500"></i>
+                            Classificação — Corrida pelo 1º Lugar
+                        </h3>
+                        <p id="subtitulo-resumo-pontos" class="text-xs text-indigo-700 mt-0.5">Azul (+2) • Verde (+1) • Amarelo (-1) • Laranja (-2) • Vermelho (-3)</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <div class="flex items-center gap-1.5 bg-white px-2.5 py-1 rounded-lg border border-indigo-200 text-xs">
+                            <label for="pontos-periodo-inicio" class="font-semibold text-slate-500">De:</label>
+                            <input type="date" id="pontos-periodo-inicio" onchange="concluirPontuacao()" class="bg-transparent focus:outline-none text-slate-700 cursor-pointer">
+                        </div>
+                        <div class="flex items-center gap-1.5 bg-white px-2.5 py-1 rounded-lg border border-indigo-200 text-xs">
+                            <label for="pontos-periodo-fim" class="font-semibold text-slate-500">Até:</label>
+                            <input type="date" id="pontos-periodo-fim" onchange="concluirPontuacao()" class="bg-transparent focus:outline-none text-slate-700 cursor-pointer">
+                        </div>
+                        <button type="button" onclick="limparFiltroPeriodoPontos()" class="px-2.5 py-1 bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 rounded-lg text-xs font-medium cursor-pointer">
+                            Todo período
+                        </button>
+                        <button type="button" onclick="concluirPontuacao()" class="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 bg-white hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-lg text-xs font-semibold shadow-sm transition cursor-pointer">
+                            <i class="fa-solid fa-arrows-rotate"></i>
+                            <span>Atualizar Tabela</span>
+                        </button>
+                    </div>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-sm">
+                        <thead>
+                            <tr class="bg-indigo-50/40 text-slate-600 text-xs uppercase tracking-wider border-b border-slate-200">
+                                <th class="py-3 px-3 text-center w-20">Pos.</th>
+                                <th class="py-3 px-4 w-20">Nº / Mat.</th>
+                                <th class="py-3 px-4 min-w-[180px]">Nome do Aluno</th>
+                                <th class="py-3 px-3 text-center text-blue-600">Azul (+2)</th>
+                                <th class="py-3 px-3 text-center text-emerald-600">Verde (+1)</th>
+                                <th class="py-3 px-3 text-center text-yellow-600">Amarelo (-1)</th>
+                                <th class="py-3 px-3 text-center text-orange-600">Laranja (-2)</th>
+                                <th class="py-3 px-3 text-center text-red-600">Vermelho (-3)</th>
+                                <th class="py-3 px-4 text-center">Saldo</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabela-resumo-pontos" class="divide-y divide-slate-100"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Configurações -->
+    <section id="tela-configuracoes" class="hidden max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-grow w-full no-print">
+        <div class="flex items-center justify-between mb-6">
+            <div class="flex items-center gap-3">
+                <button type="button" onclick="voltarParaInicio()" class="inline-flex items-center gap-2 px-3.5 py-2 bg-white hover:bg-slate-100 text-slate-700 text-sm font-semibold rounded-xl border border-slate-300 shadow-sm transition cursor-pointer">
+                    <i class="fa-solid fa-arrow-left"></i>
+                    <span>Voltar</span>
+                </button>
+                <div>
+                    <h2 class="text-xl font-bold text-slate-900">Configurações</h2>
+                    <p class="text-xs text-slate-500">Adicione alunos, gerencie quem não frequenta e turmas.</p>
+                </div>
+            </div>
+            <button type="button" onclick="abrirModalTurma()" class="inline-flex items-center gap-2 px-4 py-2 bg-sky-600 hover:bg-sky-700 text-white text-sm font-medium rounded-xl transition shadow-sm cursor-pointer">
+                <i class="fa-solid fa-plus"></i>
+                <span>Nova Turma</span>
+            </button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+            <button type="button" onclick="abrirModalAluno()" class="bg-white hover:bg-sky-50 border border-slate-200 hover:border-sky-300 rounded-2xl p-5 shadow-sm transition flex items-center gap-4 text-left cursor-pointer">
+                <div class="p-3 bg-sky-100 text-sky-700 rounded-xl"><i class="fa-solid fa-user-plus text-xl"></i></div>
+                <div>
+                    <h3 class="text-base font-bold text-slate-900">Adicionar Aluno</h3>
+                    <p class="text-xs text-slate-500">Cadastrar novo aluno na turma atual.</p>
+                </div>
+            </button>
+            <button type="button" onclick="entrarNaTurma()" class="bg-white hover:bg-emerald-50 border border-slate-200 hover:border-emerald-300 rounded-2xl p-5 shadow-sm transition flex items-center gap-4 text-left cursor-pointer">
+                <div class="p-3 bg-emerald-100 text-emerald-700 rounded-xl"><i class="fa-solid fa-clipboard-user text-xl"></i></div>
+                <div>
+                    <h3 class="text-base font-bold text-slate-900">Ir para a Chamada</h3>
+                    <p class="text-xs text-slate-500">Abrir a lista de chamada e o diário de classe.</p>
+                </div>
+            </button>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="p-5 border-b border-slate-100 bg-amber-50/50 flex items-center justify-between">
+                <div>
+                    <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                        <i class="fa-solid fa-clock-rotate-left text-amber-600"></i>
+                        Não frequenta
+                    </h2>
+                    <p class="text-xs text-slate-600 mt-0.5">Estes alunos não aparecem mais na chamada diária, mas seu histórico fica salvo aqui.</p>
+                </div>
+                <span id="badge-transferidos" class="px-2.5 py-1 text-xs bg-amber-100 text-amber-800 rounded-full font-semibold">0</span>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-50 text-slate-500 text-xs uppercase tracking-wider border-b border-slate-200">
+                            <th class="py-3 px-4">Nº / Mat.</th>
+                            <th class="py-3 px-4">Nome do Aluno</th>
+                            <th class="py-3 px-4 text-center">Ingresso</th>
+                            <th class="py-3 px-4 text-center">Data Saída</th>
+                            <th class="py-3 px-4 text-center">Aulas Dadas (até saída)</th>
+                            <th class="py-3 px-4 text-center">Total Faltas</th>
+                            <th class="py-3 px-4 text-right">Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody id="lista-alunos-transferidos" class="divide-y divide-slate-100 text-sm"></tbody>
+                </table>
+            </div>
+            <div id="empty-transferidos" class="hidden py-12 text-center">
+                <i class="fa-solid fa-user-shield text-4xl text-slate-300 mb-3"></i>
+                <p class="text-slate-600 font-medium">Nenhum aluno marcado como não frequenta nesta turma.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Relatório / Pré-visualização de Impressão -->
+    <div id="relatorio-print-container" class="print-only bg-white p-6 text-slate-900">
+        <div id="relatorio-preview-bar" class="hidden no-print sticky top-0 z-50 bg-slate-900 text-white px-4 py-3 -mx-6 -mt-6 mb-6 flex items-center justify-between shadow-md">
+            <div class="flex items-center gap-2 text-sm font-semibold">
+                <i class="fa-solid fa-file-lines text-sky-400"></i>
+                <span>Pré-visualização do Relatório (A4 Horizontal)</span>
+            </div>
+            <div class="flex items-center gap-2">
+                <button type="button" onclick="salvarRelatorioPDF()" class="inline-flex items-center gap-2 px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-semibold rounded-xl transition cursor-pointer">
+                    <i class="fa-solid fa-file-pdf"></i>
+                    <span>Salvar PDF</span>
+                </button>
+                <button type="button" onclick="imprimirRelatorio()" class="inline-flex items-center gap-2 px-4 py-2 bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-semibold rounded-xl transition cursor-pointer">
+                    <i class="fa-solid fa-print"></i>
+                    <span>Imprimir</span>
+                </button>
+                <button type="button" onclick="baixarRelatorioHTML()" class="inline-flex items-center gap-2 px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold rounded-xl transition cursor-pointer">
+                    <i class="fa-solid fa-file-arrow-down"></i>
+                    <span class="hidden sm:inline">Baixar HTML</span>
+                </button>
+                <button type="button" onclick="fecharPreviewRelatorio()" class="inline-flex items-center gap-2 px-3 py-2 bg-slate-700 hover:bg-slate-600 text-white text-xs sm:text-sm font-medium rounded-xl transition cursor-pointer">
+                    <i class="fa-solid fa-xmark"></i>
+                    <span>Fechar</span>
+                </button>
+            </div>
+        </div>
+
+        <div id="relatorio-pagina-1">
+            <div class="border-b-2 border-slate-800 pb-3 mb-4 flex justify-between items-start">
+                <div>
+                    <h1 class="text-lg font-bold uppercase tracking-wide">Diário de Classe - Relatório de Frequência</h1>
+                    <p class="text-xs text-slate-700 mt-1">
+                        <strong>Recreacionista:</strong> Patrick Bortoli da Silveira |
+                        <strong>Turma:</strong> <span id="print-turma"></span> |
+                        <strong>Período:</strong> <span id="print-periodo"></span>
+                    </p>
+                </div>
+                <div class="text-right text-xs text-slate-600">
+                    <p>Emitido em: <span id="print-emissao"></span></p>
+                    <p class="mt-0.5 font-semibold">Total de Aulas no Período: <span id="print-total-aulas">0</span></p>
+                </div>
+            </div>
+
+            <h2 class="text-xs font-bold uppercase mb-2 text-slate-800">1. Frequência por Dia (P = Presente, F = Falta, FJ = Falta Justificada)</h2>
+            <div class="overflow-x-auto mb-4">
+                <table id="print-tabela-frequencia" class="relatorio-tabela w-full text-xs">
+                    <thead>
+                        <tr id="print-cabecalho-ativos"></tr>
+                    </thead>
+                    <tbody id="print-tabela-ativos"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="relatorio-pagina-2" class="page-break">
+            <div class="border-b-2 border-slate-800 pb-3 mb-4 flex justify-between items-start">
+                <div>
+                    <h1 class="text-lg font-bold uppercase tracking-wide">Diário de Classe - Conteúdos Trabalhados</h1>
+                    <p class="text-xs text-slate-700 mt-1">
+                        <strong>Recreacionista:</strong> Patrick Bortoli da Silveira |
+                        <strong>Turma:</strong> <span id="print-turma-p2"></span> |
+                        <strong>Período:</strong> <span id="print-periodo-p2"></span>
+                    </p>
+                </div>
+                <div class="text-right text-xs text-slate-600">
+                    <p>Folha 2 / 2</p>
+                </div>
+            </div>
+
+            <h2 class="text-xs font-bold uppercase mb-2 text-slate-800">2. Conteúdos Trabalhados</h2>
+            <table class="relatorio-tabela w-full mb-8 text-xs">
+                <thead>
+                    <tr>
+                        <th class="text-left w-28">Data</th>
+                        <th class="text-left w-40">Disciplina</th>
+                        <th class="text-left">Conteúdo / Atividade Desenvolvida</th>
+                    </tr>
+                </thead>
+                <tbody id="print-tabela-conteudos"></tbody>
+            </table>
+
+            <div class="grid grid-cols-2 gap-12 mt-16 pt-4">
+                <div class="text-center">
+                    <div class="border-t border-slate-800 pt-2 text-xs font-semibold uppercase">Patrick Bortoli da Silveira</div>
+                    <div class="text-[10px] text-slate-600 uppercase mt-0.5">Assinatura do Recreacionista</div>
+                </div>
+                <div class="text-center">
+                    <div class="border-t border-slate-800 pt-2 text-xs font-semibold uppercase">Visto da Coordenação / Direção</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Encerrar Período -->
+    <div id="modal-encerrar-periodo" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-40 hidden items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-bold text-slate-900">Encerrar Período</h3>
+                <button type="button" onclick="fecharModal('modal-encerrar-periodo')" class="text-slate-400 hover:text-slate-600 cursor-pointer"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <p class="text-sm text-slate-600 mb-4">
+                Informe a <strong>Data Inicial</strong> e a <strong>Data Final</strong> para gerar o relatório completo de faltas e conteúdos do período.
+            </p>
+            <form onsubmit="confirmarEncerramentoPeriodo(event)" class="space-y-4">
+                <div>
+                    <label for="periodo-data-inicio" class="block text-xs font-semibold text-slate-600 uppercase mb-1">Data Inicial</label>
+                    <input type="date" id="periodo-data-inicio" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none text-sm">
+                </div>
+                <div>
+                    <label for="periodo-data-fim" class="block text-xs font-semibold text-slate-600 uppercase mb-1">Data Final</label>
+                    <input type="date" id="periodo-data-fim" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none text-sm">
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="fecharModal('modal-encerrar-periodo')" class="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded-xl font-medium cursor-pointer">Cancelar</button>
+                    <button type="submit" class="px-5 py-2 text-sm bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-semibold shadow-sm cursor-pointer">Gerar Relatório do Período</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Adicionar Aluno -->
+    <div id="modal-aluno" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-40 hidden items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-bold text-slate-900">Adicionar Novo Aluno</h3>
+                <button type="button" onclick="fecharModal('modal-aluno')" class="text-slate-400 hover:text-slate-600 cursor-pointer"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <form onsubmit="confirmarAdicionarAluno(event)" class="space-y-4">
+                <div>
+                    <label for="novo-aluno-matricula" class="block text-xs font-semibold text-slate-600 uppercase mb-1">Número / Matrícula</label>
+                    <input type="text" id="novo-aluno-matricula" required placeholder="Ex: 05" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-sky-500 outline-none text-sm">
+                </div>
+                <div>
+                    <label for="novo-aluno-nome" class="block text-xs font-semibold text-slate-600 uppercase mb-1">Nome Completo</label>
+                    <input type="text" id="novo-aluno-nome" required placeholder="Nome completo do aluno" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-sky-500 outline-none text-sm">
+                </div>
+                <div>
+                    <label for="novo-aluno-ingresso" class="block text-xs font-semibold text-slate-600 uppercase mb-1">Data de Entrada</label>
+                    <input type="date" id="novo-aluno-ingresso" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-sky-500 outline-none text-sm">
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="fecharModal('modal-aluno')" class="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded-xl font-medium cursor-pointer">Cancelar</button>
+                    <button type="submit" class="px-5 py-2 text-sm bg-sky-600 hover:bg-sky-700 text-white rounded-xl font-semibold shadow-sm cursor-pointer">Adicionar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Confirmar Não Frequenta -->
+    <div id="modal-transferir" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-40 hidden items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-bold text-slate-900">Marcar como Não frequenta</h3>
+                <button type="button" onclick="fecharModal('modal-transferir')" class="text-slate-400 hover:text-slate-600 cursor-pointer"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <p class="text-sm text-slate-600 mb-4">
+                O aluno <strong id="transf-nome-aluno" class="text-slate-900"></strong> sairá da lista de chamada diária, mas seu histórico de aulas dadas e faltas será mantido até a data de saída.
+            </p>
+            <div class="mb-5">
+                <label for="transf-data" class="block text-xs font-semibold text-slate-600 uppercase mb-1">Data de Saída</label>
+                <input type="date" id="transf-data" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 outline-none text-sm">
+            </div>
+            <div class="flex justify-end gap-2">
+                <button type="button" onclick="fecharModal('modal-transferir')" class="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded-xl font-medium cursor-pointer">Cancelar</button>
+                <button type="button" onclick="confirmarTransferencia()" class="px-5 py-2 text-sm bg-amber-600 hover:bg-amber-700 text-white rounded-xl font-semibold shadow-sm cursor-pointer">Confirmar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Confirmar Exclusão de Aluno -->
+    <div id="modal-excluir-aluno" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-40 hidden items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-bold text-slate-900">Excluir Aluno</h3>
+                <button type="button" onclick="fecharModal('modal-excluir-aluno')" class="text-slate-400 hover:text-slate-600 cursor-pointer"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <p class="text-sm text-slate-600 mb-5">
+                Tem certeza que deseja excluir permanentemente <strong id="excluir-nome-aluno" class="text-slate-900"></strong>? Os registros de chamada e pontos deste aluno também serão removidos.
+            </p>
+            <div class="flex justify-end gap-2">
+                <button type="button" onclick="fecharModal('modal-excluir-aluno')" class="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded-xl font-medium cursor-pointer">Cancelar</button>
+                <button type="button" onclick="confirmarExclusaoAluno()" class="px-5 py-2 text-sm bg-rose-600 hover:bg-rose-700 text-white rounded-xl font-semibold shadow-sm cursor-pointer">Excluir</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Nova Turma -->
+    <div id="modal-turma" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-40 hidden items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-bold text-slate-900">Criar Nova Turma</h3>
+                <button type="button" onclick="fecharModal('modal-turma')" class="text-slate-400 hover:text-slate-600 cursor-pointer"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <form onsubmit="confirmarNovaTurma(event)" class="space-y-4">
+                <div>
+                    <label for="nova-turma-nome" class="block text-xs font-semibold text-slate-600 uppercase mb-1">Nome da Turma</label>
+                    <input type="text" id="nova-turma-nome" required placeholder="Ex: Integral 2, 5º Ano A..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-sky-500 outline-none text-sm">
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="fecharModal('modal-turma')" class="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded-xl font-medium cursor-pointer">Cancelar</button>
+                    <button type="submit" class="px-5 py-2 text-sm bg-sky-600 hover:bg-sky-700 text-white rounded-xl font-semibold shadow-sm cursor-pointer">Criar Turma</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const CACHE_KEY = 'diario_escolar_offline_cache_v1';
+        const SENHA_SISTEMA = 'CK789';
+        const SESSAO_AUTH_KEY = 'diario_escolar_autenticado_ck789_v1';
+        const esc = v => String(v ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+
+        function verificarAutenticacaoInicial() {
+            const telaLogin = document.getElementById('tela-login');
+            if (!telaLogin) return;
+            try {
+                if (sessionStorage.getItem(SESSAO_AUTH_KEY) === 'true') {
+                    telaLogin.classList.add('hidden');
+                } else {
+                    telaLogin.classList.remove('hidden');
+                }
+            } catch (e) {
+                telaLogin.classList.remove('hidden');
+            }
+        }
+
+        function verificarSenhaLogin(event) {
+            if (event) event.preventDefault();
+            const input = document.getElementById('input-senha-login');
+            const erro = document.getElementById('erro-senha-login');
+            const telaLogin = document.getElementById('tela-login');
+            if (!input || !telaLogin) return;
+
+            if (input.value === SENHA_SISTEMA) {
+                try { sessionStorage.setItem(SESSAO_AUTH_KEY, 'true'); } catch (e) {}
+                if (erro) erro.classList.add('hidden');
+                input.value = '';
+                telaLogin.classList.add('hidden');
+                mostrarToast('Acesso liberado! Bem-vindo.');
+            } else {
+                if (erro) erro.classList.remove('hidden');
+                input.value = '';
+                input.focus();
+            }
+        }
+
+        function bloquearSistema() {
+            try { sessionStorage.removeItem(SESSAO_AUTH_KEY); } catch (e) {}
+            const telaLogin = document.getElementById('tela-login');
+            const input = document.getElementById('input-senha-login');
+            const erro = document.getElementById('erro-senha-login');
+            if (erro) erro.classList.add('hidden');
+            if (input) input.value = '';
+            if (telaLogin) telaLogin.classList.remove('hidden');
+            setTimeout(() => { if (input) input.focus(); }, 100);
+        }
+
+        function alternarVisibilidadeSenha(inputId, iconId) {
+            const input = document.getElementById(inputId);
+            const icon = document.getElementById(iconId);
+            if (!input || !icon) return;
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.className = 'fa-solid fa-eye-slash';
+            } else {
+                input.type = 'password';
+                icon.className = 'fa-solid fa-eye';
+            }
+        }
+
+        const dia1 = '2026-12-18';
+        const dia2 = '2026-12-19';
+        const hoje = '2026-12-22';
+
+        let dbState = {
+            turmaAtualId: 'turma-integral-1',
+            atualizadoEm: Date.now(),
+            turmas: [
+                {
+                    id: 'turma-integral-1',
+                    nome: 'Integral 1',
+                    alunos: [
+                        { id: 'a-1', matricula: '01', nome: 'Ana Clara Silva', ativo: true, dataIngresso: '2026-02-01' },
+                        { id: 'a-2', matricula: '02', nome: 'Bruno Oliveira', ativo: true, dataIngresso: '2026-02-01' },
+                        { id: 'a-3', matricula: '03', nome: 'Diego Santos', ativo: true, dataIngresso: hoje },
+                        { id: 'a-4', matricula: '04', nome: 'Carla Mendes', ativo: false, dataIngresso: '2026-02-01', dataSaida: dia2, aulasDadasTransferencia: 2, faltasTransferencia: 1 }
+                    ],
+                    chamadas: {
+                        [dia1]: { 'a-1': 'P', 'a-2': 'P', 'a-4': 'P' },
+                        [dia2]: { 'a-1': 'P', 'a-2': 'F', 'a-4': 'F' },
+                        [hoje]: { 'a-1': 'P', 'a-2': 'P', 'a-3': 'P' }
+                    },
+                    conteudos: {
+                        [dia1]: { disciplina: 'Matemática', texto: 'Frações equivalentes e resolução de problemas em grupo.' },
+                        [dia2]: { disciplina: 'Língua Portuguesa', texto: 'Leitura compartilhada e interpretação textual.' },
+                        [hoje]: { disciplina: 'Ciências', texto: 'Ciclo da água e experimento prático no pátio.' }
+                    },
+                    pontos: {}
+                }
+            ]
+        };
+
+        let dataSelecionada = hoje;
+        let alunoParaTransferirId = null;
+        let alunoParaExcluirId = null;
+        let seletorPontoAberto = null;
+
+        const CORES_PONTOS = [
+            { id: 'azul', titulo: 'Azul', bg: 'bg-blue-500' },
+            { id: 'verde', titulo: 'Verde', bg: 'bg-emerald-500' },
+            { id: 'amarelo', titulo: 'Amarelo', bg: 'bg-yellow-400' },
+            { id: 'laranja', titulo: 'Laranja', bg: 'bg-orange-500' },
+            { id: 'vermelho', titulo: 'Vermelho', bg: 'bg-red-500' }
+        ];
+
+        function carregarCacheOffline() {
+            try {
+                const salvo = localStorage.getItem(CACHE_KEY);
+                if (salvo) {
+                    const parsed = JSON.parse(salvo);
+                    if (parsed && Array.isArray(parsed.turmas)) {
+                        dbState = parsed;
+                    }
+                }
+            } catch (e) {
+                console.warn('Erro ao ler cache local:', e);
+            }
+        }
+
+        function salvarCacheOffline() {
+            try {
+                dbState.atualizadoEm = Date.now();
+                localStorage.setItem(CACHE_KEY, JSON.stringify(dbState));
+                const hora = new Date().toLocaleTimeString('pt-BR');
+                const el = document.getElementById('save-status-text');
+                if (el) el.textContent = `Salvo localmente às ${hora}`;
+            } catch (e) {
+                console.warn('Erro ao salvar cache local:', e);
+            }
+        }
+
+        function mostrarToast(mensagem, tipo = 'success') {
+            const toast = document.getElementById('toast');
+            const icon = document.getElementById('toast-icon');
+            const text = document.getElementById('toast-message');
+            if (!toast || !icon || !text) return;
+            text.textContent = mensagem;
+            icon.className = tipo === 'info'
+                ? 'fa-solid fa-circle-info text-sky-400'
+                : 'fa-solid fa-circle-check text-emerald-400';
+            toast.classList.remove('hidden');
+            clearTimeout(toast._timer);
+            toast._timer = setTimeout(() => toast.classList.add('hidden'), 3200);
+        }
+
+        function formatarDataBR(dataISO) {
+            if (!dataISO) return '-';
+            const p = dataISO.split('-');
+            return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : dataISO;
+        }
+
+        function formatarDiaCurto(dataISO) {
+            if (!dataISO) return '-';
+            const p = dataISO.split('-');
+            return p.length === 3 ? `${p[2]}/${p[1]}` : dataISO;
+        }
+
+        function getTurmaAtual() {
+            let t = dbState.turmas.find(x => x.id === dbState.turmaAtualId);
+            if (!t) {
+                t = dbState.turmas[0];
+                if (t) dbState.turmaAtualId = t.id;
+            }
+            return t;
+        }
+
+        function ordenarEmOrdemDeChamada(lista) {
+            return [...lista].sort((a, b) =>
+                String(a.nome || '').localeCompare(String(b.nome || ''), 'pt-BR', { sensitivity: 'base' })
+            );
+        }
+
+        function alunoAtivoNoDia(aluno, dataISO) {
+            if (aluno.dataIngresso && dataISO < aluno.dataIngresso) return false;
+            if (aluno.dataSaida && dataISO > aluno.dataSaida) return false;
+            return true;
+        }
+
+        function calcularEstatisticasAluno(turma, aluno, dataInicio = null, dataFim = null) {
+            let presencas = 0;
+            let faltas = 0;
+            let faltasJustificadas = 0;
+            const chamadas = turma.chamadas || {};
+
+            Object.keys(chamadas).forEach(d => {
+                if (dataInicio && d < dataInicio) return;
+                if (dataFim && d > dataFim) return;
+                if (!alunoAtivoNoDia(aluno, d)) return;
+                const status = chamadas[d][aluno.id];
+                if (status === 'P') presencas++;
+                else if (status === 'F') faltas++;
+                else if (status === 'FJ') faltasJustificadas++;
+            });
+
+            const aulasDadas = presencas + faltas + faltasJustificadas;
+            const frequencia = aulasDadas > 0
+                ? Math.round(((presencas + faltasJustificadas) / aulasDadas) * 100)
+                : 100;
+
+            return { presencas, faltas, faltasJustificadas, aulasDadas, frequencia };
+        }
+
+        function renderizarTudo() {
+            const inputData = document.getElementById('input-data');
+            if (inputData) inputData.value = dataSelecionada;
+            renderizarTelaInicial();
+            renderizarSeletorTurmas();
+            renderizarResumo();
+            renderizarChamada();
+            renderizarConteudoDia();
+            renderizarHistoricoConteudos();
+            renderizarTransferidos();
+            renderizarSistemaPontos();
+        }
+
+        function renderizarTelaInicial() {
+            const grid = document.getElementById('grid-turmas-inicial');
+            if (!grid) return;
+            grid.innerHTML = dbState.turmas.map(t => {
+                const ativos = t.alunos.filter(a => a.ativo).length;
+                return `
+                    <button type="button" onclick="entrarNaTurma('${t.id}')" class="bg-white hover:bg-sky-50 border border-slate-200 hover:border-sky-400 rounded-3xl p-8 shadow-sm hover:shadow-md transition text-left cursor-pointer group ${dbState.turmas.length === 1 ? 'sm:col-span-2' : ''}">
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="p-3.5 bg-gradient-to-br from-sky-600 to-emerald-600 text-white rounded-2xl shadow-sm">
+                                <i class="fa-solid fa-users text-2xl"></i>
+                            </div>
+                            <i class="fa-solid fa-arrow-right text-slate-300 group-hover:text-sky-600 transition text-xl"></i>
+                        </div>
+                        <h3 class="text-2xl font-bold text-slate-900">${esc(t.nome)}</h3>
+                        <p class="text-sm text-slate-500 mt-1">${ativos} ${ativos === 1 ? 'aluno ativo' : 'alunos ativos'} • Clique para abrir a chamada e o diário</p>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function entrarNaTurma(turmaId) {
+            if (turmaId) dbState.turmaAtualId = turmaId;
+            document.getElementById('tela-inicial').classList.add('hidden');
+            document.getElementById('tela-configuracoes').classList.add('hidden');
+            document.getElementById('barra-controle-turma').classList.remove('hidden');
+            document.getElementById('conteudo-principal-turma').classList.remove('hidden');
+            renderizarTudo();
+            mudarAba('chamada');
+        }
+
+        function irParaSistemaPontos() {
+            const turma = getTurmaAtual();
+            if (!turma) return;
+            document.getElementById('tela-inicial').classList.add('hidden');
+            document.getElementById('tela-configuracoes').classList.add('hidden');
+            document.getElementById('barra-controle-turma').classList.remove('hidden');
+            document.getElementById('conteudo-principal-turma').classList.remove('hidden');
+            renderizarTudo();
+            mudarAba('pontos');
+        }
+
+        function voltarParaInicio() {
+            document.getElementById('barra-controle-turma').classList.add('hidden');
+            document.getElementById('conteudo-principal-turma').classList.add('hidden');
+            document.getElementById('tela-configuracoes').classList.add('hidden');
+            document.getElementById('tela-inicial').classList.remove('hidden');
+            renderizarTelaInicial();
+        }
+
+        function abrirConfiguracoes() {
+            document.getElementById('tela-inicial').classList.add('hidden');
+            document.getElementById('barra-controle-turma').classList.add('hidden');
+            document.getElementById('conteudo-principal-turma').classList.add('hidden');
+            document.getElementById('tela-configuracoes').classList.remove('hidden');
+            renderizarTransferidos();
+        }
+
+        function renderizarSeletorTurmas() {
+            const select = document.getElementById('select-turma');
+            const turma = getTurmaAtual();
+            if (!select || !turma) return;
+            select.innerHTML = dbState.turmas.map(t =>
+                `<option value="${t.id}" ${t.id === turma.id ? 'selected' : ''}>${esc(t.nome)}</option>`
+            ).join('');
+        }
+
+        function renderizarResumo() {
+            const turma = getTurmaAtual();
+            if (!turma) return;
+            const ativos = turma.alunos.filter(a => a.ativo);
+            const naoFrequenta = turma.alunos.filter(a => !a.ativo);
+            const chamadaDia = (turma.chamadas && turma.chamadas[dataSelecionada]) || {};
+
+            let presentes = 0;
+            let faltas = 0;
+            ativos.forEach(a => {
+                if (!alunoAtivoNoDia(a, dataSelecionada)) return;
+                const st = chamadaDia[a.id];
+                if (st === 'P') presentes++;
+                else if (st === 'F') faltas++;
+            });
+
+            const setText = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+            setText('resumo-ativos', ativos.length);
+            setText('resumo-presentes', presentes);
+            setText('resumo-faltas', faltas);
+            setText('resumo-transferidos', naoFrequenta.length);
+            setText('badge-transferidos', naoFrequenta.length);
+            setText('subtitulo-chamada', `${turma.nome} • Data: ${formatarDataBR(dataSelecionada)} — Marque P, F ou FJ`);
+        }
+
+        function renderizarChamada() {
+            const turma = getTurmaAtual();
+            const tbody = document.getElementById('lista-alunos-ativos');
+            const empty = document.getElementById('empty-ativos');
+            if (!turma || !tbody || !empty) return;
+
+            const ativos = ordenarEmOrdemDeChamada(turma.alunos.filter(a => a.ativo));
+            const chamadaDia = (turma.chamadas && turma.chamadas[dataSelecionada]) || {};
+            tbody.innerHTML = '';
+
+            if (ativos.length === 0) {
+                empty.classList.remove('hidden');
+                return;
+            }
+            empty.classList.add('hidden');
+
+            ativos.forEach(aluno => {
+                const statusAtual = chamadaDia[aluno.id] || '';
+                const stats = calcularEstatisticasAluno(turma, aluno);
+                const btnClass = (tipo) => {
+                    const base = 'px-2.5 py-1 rounded-lg text-xs font-bold border transition cursor-pointer';
+                    if (statusAtual !== tipo) return `${base} bg-white text-slate-600 border-slate-300 hover:bg-slate-100`;
+                    if (tipo === 'P') return `${base} bg-emerald-600 text-white border-emerald-600 shadow-sm`;
+                    if (tipo === 'F') return `${base} bg-rose-600 text-white border-rose-600 shadow-sm`;
+                    return `${base} bg-amber-500 text-white border-amber-500 shadow-sm`;
+                };
+
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-50 transition';
+                tr.innerHTML = `
+                    <td class="py-3 px-4 font-mono text-xs text-slate-500">${esc(aluno.matricula)}</td>
+                    <td class="py-3 px-4 font-medium text-slate-800">${esc(aluno.nome)}</td>
+                    <td class="py-3 px-4 text-center">
+                        <div class="inline-flex items-center gap-1.5">
+                            <button type="button" onclick="marcarPresenca('${aluno.id}', 'P')" title="Presente" class="${btnClass('P')}">P</button>
+                            <button type="button" onclick="marcarPresenca('${aluno.id}', 'F')" title="Falta" class="${btnClass('F')}">F</button>
+                            <button type="button" onclick="marcarPresenca('${aluno.id}', 'FJ')" title="Falta Justificada" class="${btnClass('FJ')}">FJ</button>
+                        </div>
+                    </td>
+                    <td class="py-3 px-4 text-center hidden sm:table-cell font-semibold text-slate-700">${stats.aulasDadas}</td>
+                    <td class="py-3 px-4 text-center hidden sm:table-cell font-semibold text-rose-600">${stats.faltas}</td>
+                    <td class="py-3 px-4 text-right">
+                        <button type="button" onclick="abrirModalTransferir('${aluno.id}')" title="Marcar como não frequenta" class="text-xs text-amber-700 bg-amber-50 hover:bg-amber-100 border border-amber-200 px-2.5 py-1 rounded-lg font-medium transition cursor-pointer whitespace-nowrap">
+                            <i class="fa-solid fa-user-slash mr-1"></i>Não frequenta
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function renderizarConteudoDia() {
+            const turma = getTurmaAtual();
+            const inputDisc = document.getElementById('conteudo-disciplina');
+            const inputTexto = document.getElementById('conteudo-texto');
+            if (!turma || !inputDisc || !inputTexto) return;
+
+            const registro = (turma.conteudos && turma.conteudos[dataSelecionada]) || { disciplina: '', texto: '' };
+            inputDisc.value = registro.disciplina || '';
+            inputTexto.value = registro.texto || '';
+        }
+
+        function renderizarHistoricoConteudos() {
+            const turma = getTurmaAtual();
+            const container = document.getElementById('lista-historico-conteudos');
+            const empty = document.getElementById('empty-conteudos');
+            if (!turma || !container || !empty) return;
+
+            const conteudos = turma.conteudos || {};
+            const datas = Object.keys(conteudos)
+                .filter(d => (conteudos[d].disciplina && conteudos[d].disciplina.trim()) || (conteudos[d].texto && conteudos[d].texto.trim()))
+                .sort((a, b) => b.localeCompare(a));
+
+            container.innerHTML = '';
+            if (datas.length === 0) {
+                empty.classList.remove('hidden');
+                return;
+            }
+            empty.classList.add('hidden');
+
+            datas.forEach(data => {
+                const item = conteudos[data];
+                const div = document.createElement('div');
+                div.className = 'p-4 sm:p-5 hover:bg-slate-50 transition flex flex-col sm:flex-row sm:items-start justify-between gap-3';
+                div.innerHTML = `
+                    <div class="space-y-1">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-800 text-xs font-semibold">${formatarDataBR(data)}</span>
+                            <span class="text-sm font-bold text-slate-900">${esc(item.disciplina || 'Sem disciplina informada')}</span>
+                        </div>
+                        <p class="text-sm text-slate-600 whitespace-pre-line">${esc(item.texto || '-')}</p>
+                    </div>
+                    <button type="button" onclick="irParaData('${data}')" class="shrink-0 text-xs text-sky-700 bg-sky-50 hover:bg-sky-100 border border-sky-200 px-3 py-1.5 rounded-lg font-medium transition cursor-pointer">
+                        <i class="fa-solid fa-pen mr-1"></i>Editar dia
+                    </button>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function renderizarTransferidos() {
+            const turma = getTurmaAtual();
+            const tbody = document.getElementById('lista-alunos-transferidos');
+            const empty = document.getElementById('empty-transferidos');
+            if (!turma || !tbody || !empty) return;
+
+            const transferidos = ordenarEmOrdemDeChamada(turma.alunos.filter(a => !a.ativo));
+            tbody.innerHTML = '';
+            if (transferidos.length === 0) {
+                empty.classList.remove('hidden');
+                return;
+            }
+            empty.classList.add('hidden');
+
+            transferidos.forEach(aluno => {
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-50 transition';
+                tr.innerHTML = `
+                    <td class="py-3 px-4 font-mono text-xs text-slate-500">${esc(aluno.matricula)}</td>
+                    <td class="py-3 px-4 font-medium text-slate-800">${esc(aluno.nome)}</td>
+                    <td class="py-3 px-4 text-center text-slate-600">${formatarDataBR(aluno.dataIngresso)}</td>
+                    <td class="py-3 px-4 text-center text-slate-600">${formatarDataBR(aluno.dataSaida)}</td>
+                    <td class="py-3 px-4 text-center font-semibold text-slate-700">${aluno.aulasDadasTransferencia ?? 0}</td>
+                    <td class="py-3 px-4 text-center font-semibold text-rose-600">${aluno.faltasTransferencia ?? 0}</td>
+                    <td class="py-3 px-4 text-right">
+                        <div class="inline-flex items-center justify-end gap-1.5">
+                            <button type="button" onclick="reativarAluno('${aluno.id}')" class="text-xs text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-2.5 py-1 rounded-lg font-medium transition cursor-pointer">
+                                <i class="fa-solid fa-rotate-left mr-1"></i>Reativar
+                            </button>
+                            <button type="button" onclick="abrirModalExcluirAluno('${aluno.id}')" class="text-xs text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 px-2.5 py-1 rounded-lg font-medium transition cursor-pointer">
+                                <i class="fa-solid fa-trash mr-1"></i>Excluir
+                            </button>
+                        </div>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function trocarTurma() {
+            dbState.turmaAtualId = document.getElementById('select-turma').value;
+            renderizarTudo();
+            salvarCacheOffline();
+        }
+
+        function mudarData() {
+            dataSelecionada = document.getElementById('input-data').value || hoje;
+            const inputData = document.getElementById('input-data');
+            if (inputData) inputData.value = dataSelecionada;
+            renderizarChamada();
+            renderizarConteudoDia();
+            renderizarResumo();
+            renderizarSistemaPontos();
+        }
+
+        function irParaData(data) {
+            dataSelecionada = data;
+            document.getElementById('input-data').value = data;
+            mudarAba('chamada');
+            renderizarTudo();
+        }
+
+        function mudarAba(aba) {
+            ['chamada', 'conteudos', 'pontos'].forEach(nome => {
+                const view = document.getElementById(`view-${nome}`);
+                const btn = document.getElementById(`tab-${nome}`);
+                if (view) view.classList.add('hidden');
+                if (btn) {
+                    btn.classList.remove('tab-active');
+                    btn.classList.add('text-slate-600');
+                }
+            });
+            document.getElementById(`view-${aba}`).classList.remove('hidden');
+            const ativoBtn = document.getElementById(`tab-${aba}`);
+            ativoBtn.classList.add('tab-active');
+            ativoBtn.classList.remove('text-slate-600');
+            if (aba === 'pontos') renderizarSistemaPontos();
+        }
+
+        function renderizarSistemaPontos() {
+            const turma = getTurmaAtual();
+            const thead = document.getElementById('pontos-cabecalho-tabela');
+            const tbody = document.getElementById('lista-alunos-pontos');
+            const empty = document.getElementById('empty-pontos');
+            const subtitulo = document.getElementById('subtitulo-pontos');
+            if (!turma || !thead || !tbody || !empty) return;
+
+            turma.pontos = turma.pontos || {};
+            const diasSet = new Set([
+                ...Object.keys(turma.pontos).filter(d => Object.keys(turma.pontos[d] || {}).length > 0),
+                dataSelecionada
+            ]);
+            const diasContinuos = Array.from(diasSet).sort((a, b) => a.localeCompare(b)).map(iso => {
+                const [ano, mes, dia] = iso.split('-').map(Number);
+                const ref = new Date(ano, mes - 1, dia);
+                const nomes = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+                return {
+                    iso,
+                    nome: nomes[ref.getDay()],
+                    curto: `${String(dia).padStart(2, '0')}/${String(mes).padStart(2, '0')}`
+                };
+            });
+
+            if (subtitulo) {
+                subtitulo.textContent = `${turma.nome} • ${diasContinuos.length} ${diasContinuos.length === 1 ? 'dia no histórico' : 'dias contínuos no histórico'} — Salvamento automático ativo.`;
+            }
+
+            thead.innerHTML = `
+                <th class="py-3 px-4 w-20">Nº / Mat.</th>
+                <th class="py-3 px-4 min-w-[180px] sticky left-0 bg-slate-50 z-10">Nome do Aluno</th>
+                ${diasContinuos.map(d => `<th class="py-3 px-2 text-center whitespace-nowrap ${d.iso === dataSelecionada ? 'bg-amber-50 text-amber-800' : ''}">${d.nome}<br><span class="text-[10px] font-normal ${d.iso === dataSelecionada ? 'text-amber-600' : 'text-slate-400'}">${d.curto}</span></th>`).join('')}
+            `;
+
+            const ativos = ordenarEmOrdemDeChamada(turma.alunos.filter(a => a.ativo));
+            tbody.innerHTML = '';
+            if (ativos.length === 0) {
+                empty.classList.remove('hidden');
+                return;
+            }
+            empty.classList.add('hidden');
+
+            ativos.forEach((aluno, index) => {
+                const tr = document.createElement('tr');
+                const rowBg = index % 2 === 0 ? 'bg-white' : 'bg-slate-50/60';
+                tr.className = `${rowBg} hover:bg-slate-100/70 transition`;
+
+                const colunasDias = diasContinuos.map(d => {
+                    const corAtual = turma.pontos[d.iso]?.[aluno.id] || '';
+                    const corObj = CORES_PONTOS.find(c => c.id === corAtual);
+                    const bgBolinha = corObj ? corObj.bg : 'bg-slate-200 border border-dashed border-slate-400';
+                    const tituloBolinha = corObj ? `${corObj.titulo} (clique para mudar)` : 'Escolher cor';
+                    const chave = `${aluno.id}__${d.iso}`;
+                    const aberto = seletorPontoAberto === chave;
+
+                    const menuCores = aberto ? `
+                        <div class="absolute z-40 left-1/2 -translate-x-1/2 mt-2 bg-white border border-slate-200 rounded-xl shadow-xl p-2 flex items-center gap-2 whitespace-nowrap">
+                            ${CORES_PONTOS.map(c => `
+                                <button type="button" title="${c.titulo}" aria-label="${c.titulo}" onclick="selecionarCorPonto(event, '${aluno.id}', '${d.iso}', '${c.id}')" class="w-6 h-6 rounded-full ${c.bg} hover:scale-110 transition cursor-pointer ${corAtual === c.id ? 'ring-2 ring-offset-1 ring-slate-700' : ''}"></button>
+                            `).join('')}
+                            ${corAtual ? `<button type="button" title="Limpar cor" aria-label="Limpar cor" onclick="selecionarCorPonto(event, '${aluno.id}', '${d.iso}', '')" class="w-6 h-6 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 text-xs flex items-center justify-center transition cursor-pointer"><i class="fa-solid fa-xmark"></i></button>` : ''}
+                        </div>
+                    ` : '';
+
+                    return `
+                        <td class="py-2.5 px-2 text-center relative ${d.iso === dataSelecionada ? 'bg-amber-50/40' : ''}">
+                            <button type="button" title="${tituloBolinha}" aria-label="${tituloBolinha}" onclick="abrirMenuCorPonto(event, '${aluno.id}', '${d.iso}')" class="w-7 h-7 rounded-full ${bgBolinha} inline-flex items-center justify-center shadow-sm hover:scale-110 transition cursor-pointer"></button>
+                            ${menuCores}
+                        </td>
+                    `;
+                }).join('');
+
+                tr.innerHTML = `
+                    <td class="py-3 px-4 font-mono text-xs text-slate-500">${esc(aluno.matricula)}</td>
+                    <td class="py-3 px-4 font-medium text-slate-800 sticky left-0 z-10 ${rowBg}">${esc(aluno.nome)}</td>
+                    ${colunasDias}
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function marcarPonto(alunoId, dataISO, corId) {
+            const turma = getTurmaAtual();
+            if (!turma) return;
+            turma.pontos = turma.pontos || {};
+            turma.pontos[dataISO] = turma.pontos[dataISO] || {};
+
+            if (!corId || turma.pontos[dataISO][alunoId] === corId) {
+                delete turma.pontos[dataISO][alunoId];
+                if (Object.keys(turma.pontos[dataISO]).length === 0) {
+                    delete turma.pontos[dataISO];
+                }
+            } else {
+                turma.pontos[dataISO][alunoId] = corId;
+            }
+
+            salvarCacheOffline();
+            renderizarSistemaPontos();
+            mostrarToast('Ponto salvo automaticamente no histórico!');
+        }
+
+        function abrirMenuCorPonto(event, alunoId, dataISO) {
+            if (event) event.stopPropagation();
+            const chave = `${alunoId}__${dataISO}`;
+            seletorPontoAberto = (seletorPontoAberto === chave) ? null : chave;
+            renderizarSistemaPontos();
+        }
+
+        function selecionarCorPonto(event, alunoId, dataISO, corId) {
+            if (event) event.stopPropagation();
+            seletorPontoAberto = null;
+            marcarPonto(alunoId, dataISO, corId);
+        }
+
+        document.addEventListener('click', () => {
+            if (seletorPontoAberto !== null) {
+                seletorPontoAberto = null;
+                renderizarSistemaPontos();
+            }
+        });
+
+        function concluirPontuacao() {
+            const turma = getTurmaAtual();
+            const container = document.getElementById('resumo-pontos-container');
+            const tbody = document.getElementById('tabela-resumo-pontos');
+            const subtitulo = document.getElementById('subtitulo-resumo-pontos');
+            if (!turma || !container || !tbody) return;
+
+            turma.pontos = turma.pontos || {};
+            const dataInicio = document.getElementById('pontos-periodo-inicio')?.value || '';
+            const dataFim = document.getElementById('pontos-periodo-fim')?.value || '';
+
+            const datasComPontos = Object.keys(turma.pontos)
+                .filter(d => Object.keys(turma.pontos[d] || {}).length > 0)
+                .filter(d => (!dataInicio || d >= dataInicio) && (!dataFim || d <= dataFim))
+                .sort((a, b) => a.localeCompare(b));
+
+            if (subtitulo) {
+                const textoPeriodo = (dataInicio || dataFim)
+                    ? `${dataInicio ? formatarDataBR(dataInicio) : 'Início'} até ${dataFim ? formatarDataBR(dataFim) : 'Hoje'}`
+                    : 'Todo o período registrado';
+                subtitulo.textContent = `${textoPeriodo} • ${datasComPontos.length} ${datasComPontos.length === 1 ? 'dia computado' : 'dias computados'} • Azul (+2) • Verde (+1) • Amarelo (-1) • Laranja (-2) • Vermelho (-3)`;
+            }
+
+            const ativos = turma.alunos.filter(a => a.ativo);
+
+            const classificacao = ativos.map(aluno => {
+                const totais = { azul: 0, verde: 0, amarelo: 0, laranja: 0, vermelho: 0 };
+                datasComPontos.forEach(d => {
+                    const cor = turma.pontos[d]?.[aluno.id];
+                    if (cor && totais[cor] !== undefined) totais[cor]++;
+                });
+                const saldo =
+                    (totais.azul * 2) +
+                    (totais.verde * 1) +
+                    (totais.amarelo * -1) +
+                    (totais.laranja * -2) +
+                    (totais.vermelho * -3);
+                return { aluno, totais, saldo };
+            }).sort((a, b) => {
+                if (b.saldo !== a.saldo) return b.saldo - a.saldo;
+                return String(a.aluno.nome || '').localeCompare(String(b.aluno.nome || ''), 'pt-BR', { sensitivity: 'base' });
+            });
+
+            tbody.innerHTML = classificacao.map((item, index) => {
+                const pos = index + 1;
+                let medalha = `${pos}º`;
+                let bg = index % 2 === 0 ? 'bg-white' : 'bg-slate-50';
+                if (pos === 1) {
+                    medalha = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold text-xs"><i class="fa-solid fa-trophy text-amber-500"></i>1º</span>`;
+                    bg = 'bg-amber-50/60';
+                } else if (pos === 2) {
+                    medalha = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-200 text-slate-800 font-bold text-xs"><i class="fa-solid fa-medal text-slate-500"></i>2º</span>`;
+                } else if (pos === 3) {
+                    medalha = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-orange-100 text-orange-800 font-bold text-xs"><i class="fa-solid fa-medal text-orange-500"></i>3º</span>`;
+                }
+
+                const saldoClass = item.saldo > 0
+                    ? 'text-emerald-700'
+                    : (item.saldo < 0 ? 'text-red-600' : 'text-slate-700');
+                const saldoTexto = item.saldo > 0 ? `+${item.saldo}` : `${item.saldo}`;
+
+                return `
+                    <tr class="${bg}">
+                        <td class="py-3 px-3 text-center font-bold text-slate-700">${medalha}</td>
+                        <td class="py-3 px-4 font-mono text-xs text-slate-500">${esc(item.aluno.matricula)}</td>
+                        <td class="py-3 px-4 font-medium text-slate-800">${esc(item.aluno.nome)}</td>
+                        <td class="py-3 px-3 text-center font-bold text-blue-600">${item.totais.azul}</td>
+                        <td class="py-3 px-3 text-center font-bold text-emerald-600">${item.totais.verde}</td>
+                        <td class="py-3 px-3 text-center font-bold text-yellow-600">${item.totais.amarelo}</td>
+                        <td class="py-3 px-3 text-center font-bold text-orange-600">${item.totais.laranja}</td>
+                        <td class="py-3 px-3 text-center font-bold text-red-600">${item.totais.vermelho}</td>
+                        <td class="py-3 px-4 text-center font-extrabold ${saldoClass}">${saldoTexto}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            container.classList.remove('hidden');
+            container.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            mostrarToast('Classificação atualizada! Confira a corrida pelo 1º lugar.');
+        }
+
+        function limparFiltroPeriodoPontos() {
+            const inicio = document.getElementById('pontos-periodo-inicio');
+            const fim = document.getElementById('pontos-periodo-fim');
+            if (inicio) inicio.value = '';
+            if (fim) fim.value = '';
+            concluirPontuacao();
+        }
+
+        function marcarPresenca(alunoId, status) {
+            const turma = getTurmaAtual();
+            if (!turma) return;
+            turma.chamadas = turma.chamadas || {};
+            turma.chamadas[dataSelecionada] = turma.chamadas[dataSelecionada] || {};
+            if (turma.chamadas[dataSelecionada][alunoId] === status) {
+                delete turma.chamadas[dataSelecionada][alunoId];
+            } else {
+                turma.chamadas[dataSelecionada][alunoId] = status;
+            }
+            renderizarChamada();
+            renderizarResumo();
+            salvarCacheOffline();
+        }
+
+        function marcarTodosPresentes() {
+            const turma = getTurmaAtual();
+            if (!turma) return;
+            turma.chamadas = turma.chamadas || {};
+            turma.chamadas[dataSelecionada] = turma.chamadas[dataSelecionada] || {};
+            turma.alunos.filter(a => a.ativo).forEach(a => {
+                turma.chamadas[dataSelecionada][a.id] = 'P';
+            });
+            renderizarChamada();
+            renderizarResumo();
+            salvarCacheOffline();
+            mostrarToast('Todos os alunos ativos foram marcados como presentes.');
+        }
+
+        function salvarConteudoDia() {
+            const turma = getTurmaAtual();
+            if (!turma) return;
+            turma.conteudos = turma.conteudos || {};
+            turma.conteudos[dataSelecionada] = {
+                disciplina: (document.getElementById('conteudo-disciplina').value || '').trim(),
+                texto: (document.getElementById('conteudo-texto').value || '').trim()
+            };
+            renderizarHistoricoConteudos();
+            salvarCacheOffline();
+        }
+
+        function encerrarDiaESalvar() {
+            salvarConteudoDia();
+            salvarCacheOffline();
+            mostrarToast('Dia encerrado e salvo com sucesso!');
+        }
+
+        function exportarBackupJSON() {
+            const blob = new Blob([JSON.stringify(dbState, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `backup_diario_escolar_${hoje}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            mostrarToast('Backup JSON exportado!');
+        }
+
+        function importarBackupJSON(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const dados = JSON.parse(e.target.result);
+                    if (!dados || !Array.isArray(dados.turmas)) throw new Error('Inválido');
+                    dbState = dados;
+                    salvarCacheOffline();
+                    renderizarTudo();
+                    mostrarToast('Backup JSON importado!');
+                } catch (err) {
+                    mostrarToast('Arquivo JSON inválido.', 'info');
+                } finally {
+                    event.target.value = '';
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function fecharModal(id) {
+            const modal = document.getElementById(id);
+            if (modal) {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+        }
+
+        function abrirModalEncerrarPeriodo() {
+            const turma = getTurmaAtual();
+            const chamadas = turma?.chamadas || {};
+            const datas = Object.keys(chamadas).sort((a, b) => a.localeCompare(b));
+            const inputInicio = document.getElementById('periodo-data-inicio');
+            const inputFim = document.getElementById('periodo-data-fim');
+            if (inputInicio) inputInicio.value = datas[0] || dia1;
+            if (inputFim) inputFim.value = datas[datas.length - 1] || hoje;
+            const modal = document.getElementById('modal-encerrar-periodo');
+            if (modal) {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            }
+        }
+
+        function confirmarEncerramentoPeriodo(event) {
+            if (event) event.preventDefault();
+            const dataInicio = document.getElementById('periodo-data-inicio')?.value;
+            const dataFim = document.getElementById('periodo-data-fim')?.value;
+            if (!dataInicio || !dataFim) return;
+            if (dataInicio > dataFim) {
+                mostrarToast('A Data Inicial não pode ser maior que a Data Final.', 'info');
+                return;
+            }
+            fecharModal('modal-encerrar-periodo');
+            abrirModalRelatorio(dataInicio, dataFim);
+        }
+
+        function abrirModalAluno() {
+            document.getElementById('novo-aluno-matricula').value = '';
+            document.getElementById('novo-aluno-nome').value = '';
+            document.getElementById('novo-aluno-ingresso').value = dataSelecionada;
+            const modal = document.getElementById('modal-aluno');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function confirmarAdicionarAluno(event) {
+            event.preventDefault();
+            const turma = getTurmaAtual();
+            if (!turma) return;
+            turma.alunos.push({
+                id: `a-${Date.now()}`,
+                matricula: document.getElementById('novo-aluno-matricula').value.trim(),
+                nome: document.getElementById('novo-aluno-nome').value.trim(),
+                ativo: true,
+                dataIngresso: document.getElementById('novo-aluno-ingresso').value || dataSelecionada
+            });
+            fecharModal('modal-aluno');
+            renderizarTudo();
+            salvarCacheOffline();
+            mostrarToast('Aluno adicionado com sucesso!');
+        }
+
+        function abrirModalTransferir(alunoId) {
+            const turma = getTurmaAtual();
+            const aluno = turma?.alunos.find(a => a.id === alunoId);
+            if (!aluno) return;
+            alunoParaTransferirId = alunoId;
+            document.getElementById('transf-nome-aluno').textContent = aluno.nome;
+            document.getElementById('transf-data').value = dataSelecionada;
+            const modal = document.getElementById('modal-transferir');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function confirmarTransferencia() {
+            const turma = getTurmaAtual();
+            const aluno = turma?.alunos.find(a => a.id === alunoParaTransferirId);
+            if (!aluno) return;
+            const dataSaida = document.getElementById('transf-data').value || dataSelecionada;
+            aluno.ativo = false;
+            aluno.dataSaida = dataSaida;
+            const stats = calcularEstatisticasAluno(turma, aluno, null, dataSaida);
+            aluno.aulasDadasTransferencia = stats.aulasDadas;
+            aluno.faltasTransferencia = stats.faltas;
+            alunoParaTransferirId = null;
+            fecharModal('modal-transferir');
+            renderizarTudo();
+            salvarCacheOffline();
+            mostrarToast('Aluno marcado como não frequenta!');
+        }
+
+        function reativarAluno(alunoId) {
+            const turma = getTurmaAtual();
+            const aluno = turma?.alunos.find(a => a.id === alunoId);
+            if (!aluno) return;
+            aluno.ativo = true;
+            delete aluno.dataSaida;
+            renderizarTudo();
+            salvarCacheOffline();
+            mostrarToast('Aluno reativado na chamada!');
+        }
+
+        function abrirModalExcluirAluno(alunoId) {
+            const turma = getTurmaAtual();
+            const aluno = turma?.alunos.find(a => a.id === alunoId);
+            if (!aluno) return;
+            alunoParaExcluirId = alunoId;
+            document.getElementById('excluir-nome-aluno').textContent = aluno.nome;
+            const modal = document.getElementById('modal-excluir-aluno');
+            if (modal) {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            }
+        }
+
+        function confirmarExclusaoAluno() {
+            const turma = getTurmaAtual();
+            if (!turma || !alunoParaExcluirId) return;
+            turma.alunos = turma.alunos.filter(a => a.id !== alunoParaExcluirId);
+            if (turma.chamadas) {
+                Object.keys(turma.chamadas).forEach(d => {
+                    if (turma.chamadas[d] && turma.chamadas[d][alunoParaExcluirId] !== undefined) {
+                        delete turma.chamadas[d][alunoParaExcluirId];
+                    }
+                });
+            }
+            if (turma.pontos) {
+                Object.keys(turma.pontos).forEach(d => {
+                    if (turma.pontos[d] && turma.pontos[d][alunoParaExcluirId] !== undefined) {
+                        delete turma.pontos[d][alunoParaExcluirId];
+                    }
+                });
+            }
+            alunoParaExcluirId = null;
+            fecharModal('modal-excluir-aluno');
+            renderizarTudo();
+            salvarCacheOffline();
+            mostrarToast('Aluno excluído permanentemente.');
+        }
+
+        function abrirModalTurma() {
+            document.getElementById('nova-turma-nome').value = '';
+            const modal = document.getElementById('modal-turma');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function confirmarNovaTurma(event) {
+            event.preventDefault();
+            const nome = document.getElementById('nova-turma-nome').value.trim();
+            if (!nome) return;
+            const nova = { id: `turma-${Date.now()}`, nome, alunos: [], chamadas: {}, conteudos: {}, pontos: {} };
+            dbState.turmas.push(nova);
+            dbState.turmaAtualId = nova.id;
+            fecharModal('modal-turma');
+            renderizarTudo();
+            salvarCacheOffline();
+            mostrarToast('Nova turma criada!');
+        }
+
+        function abrirModalRelatorio(periodoInicio = null, periodoFim = null) {
+            const turma = getTurmaAtual();
+            if (!turma) return;
+
+            const chamadas = turma.chamadas || {};
+            const conteudos = turma.conteudos || {};
+
+            const diasSet = new Set([
+                ...Object.keys(chamadas).filter(d => Object.keys(chamadas[d] || {}).length > 0),
+                ...Object.keys(conteudos).filter(d => (conteudos[d]?.disciplina || '').trim() || (conteudos[d]?.texto || '').trim())
+            ]);
+            const datasOrdenadas = Array.from(diasSet)
+                .filter(d => (!periodoInicio || d >= periodoInicio) && (!periodoFim || d <= periodoFim))
+                .sort((a, b) => a.localeCompare(b));
+
+            const textoPeriodo = (periodoInicio && periodoFim)
+                ? `${formatarDataBR(periodoInicio)} a ${formatarDataBR(periodoFim)}`
+                : 'Todos os dias registrados';
+
+            document.getElementById('print-turma').textContent = turma.nome;
+            document.getElementById('print-turma-p2').textContent = turma.nome;
+            document.getElementById('print-periodo').textContent = textoPeriodo;
+            document.getElementById('print-periodo-p2').textContent = textoPeriodo;
+            document.getElementById('print-emissao').textContent = new Date().toLocaleString('pt-BR');
+            document.getElementById('print-total-aulas').textContent = datasOrdenadas.length;
+
+            const modoDenso = datasOrdenadas.length >= 25;
+            const tabelaFreq = document.getElementById('print-tabela-frequencia');
+            if (tabelaFreq) {
+                tabelaFreq.classList.toggle('tabela-densa', modoDenso);
+            }
+
+            const theadRow = document.getElementById('print-cabecalho-ativos');
+            theadRow.innerHTML = `
+                <th class="col-mat text-left ${modoDenso ? '' : 'w-14'}">Mat.</th>
+                <th class="col-nome text-left">Nome Completo</th>
+                ${datasOrdenadas.map(d => `<th class="${modoDenso ? 'col-dia' : 'text-center w-12'}">${formatarDiaCurto(d)}</th>`).join('')}
+                <th class="col-freq text-center ${modoDenso ? '' : 'w-14'}">% Freq.</th>
+            `;
+
+            const alunosNoPeriodo = ordenarEmOrdemDeChamada(turma.alunos.filter(aluno => {
+                if (periodoInicio && aluno.dataSaida && aluno.dataSaida < periodoInicio) return false;
+                if (periodoFim && aluno.dataIngresso && aluno.dataIngresso > periodoFim) return false;
+                return true;
+            }));
+
+            const tbodyAtivos = document.getElementById('print-tabela-ativos');
+            const totalColunas = 3 + datasOrdenadas.length;
+
+            tbodyAtivos.innerHTML = alunosNoPeriodo.length ? alunosNoPeriodo.map((aluno, index) => {
+                const st = calcularEstatisticasAluno(turma, aluno, periodoInicio, periodoFim);
+                const entrouDepois = periodoInicio && aluno.dataIngresso && aluno.dataIngresso > periodoInicio;
+                const saiuNoPeriodo = aluno.dataSaida && (!periodoFim || aluno.dataSaida <= periodoFim);
+                const bgRow = index % 2 === 0 ? '#ffffff' : '#f1f5f9';
+
+                let etiquetas = '';
+                if (entrouDepois) {
+                    etiquetas += ` <span class="${modoDenso ? 'text-[6px]' : 'text-[10px]'} font-normal text-sky-700">(Entrou em ${formatarDataBR(aluno.dataIngresso)})</span>`;
+                }
+                if (saiuNoPeriodo) {
+                    etiquetas += ` <span class="${modoDenso ? 'text-[6px]' : 'text-[10px]'} font-normal text-amber-700">(Saiu em ${formatarDataBR(aluno.dataSaida)})</span>`;
+                }
+
+                const celulasDias = datasOrdenadas.map(d => {
+                    if (!alunoAtivoNoDia(aluno, d)) return `<td class="text-center text-slate-400">—</td>`;
+                    const marca = chamadas[d]?.[aluno.id] || '—';
+                    return `<td class="text-center font-semibold">${esc(marca)}</td>`;
+                }).join('');
+
+                return `
+                    <tr style="background-color: ${bgRow};">
+                        <td class="col-mat">${esc(aluno.matricula)}</td>
+                        <td class="col-nome">${esc(aluno.nome)}${etiquetas}</td>
+                        ${celulasDias}
+                        <td class="col-freq text-center">${st.frequencia}%</td>
+                    </tr>
+                `;
+            }).join('') : `<tr><td colspan="${totalColunas}" class="text-center">Nenhum aluno neste período.</td></tr>`;
+
+            const tbodyConteudos = document.getElementById('print-tabela-conteudos');
+            const datasCont = Object.keys(conteudos)
+                .filter(d => (!periodoInicio || d >= periodoInicio) && (!periodoFim || d <= periodoFim))
+                .sort((a, b) => a.localeCompare(b));
+
+            tbodyConteudos.innerHTML = datasCont.length ? datasCont.map((d, index) => `
+                <tr style="background-color: ${index % 2 === 0 ? '#ffffff' : '#f1f5f9'};">
+                    <td>${formatarDataBR(d)}</td>
+                    <td>${esc(conteudos[d].disciplina || '-')}</td>
+                    <td>${esc(conteudos[d].texto || '-')}</td>
+                </tr>
+            `).join('') : '<tr><td colspan="3" class="text-center">Nenhum conteúdo registrado neste período.</td></tr>';
+
+            const container = document.getElementById('relatorio-print-container');
+            const previewBar = document.getElementById('relatorio-preview-bar');
+            container.classList.remove('print-only');
+            container.classList.add('fixed', 'inset-0', 'z-50', 'overflow-y-auto', 'p-6');
+            previewBar.classList.remove('hidden');
+        }
+
+        function fecharPreviewRelatorio() {
+            const container = document.getElementById('relatorio-print-container');
+            const previewBar = document.getElementById('relatorio-preview-bar');
+            container.classList.add('print-only');
+            container.classList.remove('fixed', 'inset-0', 'z-50', 'overflow-y-auto', 'p-6');
+            previewBar.classList.add('hidden');
+        }
+
+        function salvarRelatorioPDF() {
+            const container = document.getElementById('relatorio-print-container');
+            if (!container || typeof html2pdf === 'undefined') {
+                mostrarToast('Biblioteca PDF indisponível. Use "Baixar HTML".', 'info');
+                return;
+            }
+            const clone = container.cloneNode(true);
+            const bar = clone.querySelector('#relatorio-preview-bar');
+            if (bar) bar.remove();
+            clone.classList.remove('print-only', 'fixed', 'inset-0', 'z-50', 'overflow-y-auto');
+            clone.style.padding = '8px';
+            clone.style.background = '#ffffff';
+
+            html2pdf().set({
+                margin: [4, 5, 4, 5],
+                filename: `relatorio_diario_${dataSelecionada}.pdf`,
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: { scale: 2, useCORS: true },
+                jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' },
+                pagebreak: { mode: ['css', 'legacy'], before: '.page-break' }
+            }).from(clone).save().then(() => {
+                mostrarToast('PDF salvo em A4 Horizontal (2 folhas)!');
+            }).catch(() => {
+                mostrarToast('Use "Baixar HTML" para salvar em PDF.', 'info');
+            });
+        }
+
+        function imprimirRelatorio() {
+            const container = document.getElementById('relatorio-print-container');
+            if (!container) return;
+            const clone = container.cloneNode(true);
+            const bar = clone.querySelector('#relatorio-preview-bar');
+            if (bar) bar.remove();
+
+            const popup = window.open('', '_blank', 'width=1000,height=700');
+            if (popup && popup.document) {
+                popup.document.open();
+                popup.document.write(`<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>Relatório - Diário de Classe</title>
+    <style>
+        body { font-family: Arial, sans-serif; color: #0f172a; margin: 0; }
+        h1 { font-size: 15px; margin: 0 0 4px 0; text-transform: uppercase; }
+        h2 { font-size: 11px; margin: 12px 0 6px 0; text-transform: uppercase; }
+        table { width: 100%; border-collapse: collapse; font-size: 10px; }
+        th, td { border: 1px solid #94a3b8; padding: 5px 6px; }
+        th { background: #e2e8f0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        tbody tr:nth-child(odd) { background: #ffffff; }
+        tbody tr:nth-child(even) { background: #f1f5f9; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        .text-center { text-align: center; }
+        .text-left { text-align: left; }
+        .text-right { text-align: right; }
+        .flex { display: flex; justify-content: space-between; align-items: flex-start; }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 50px; }
+        .border-t { border-top: 1px solid #0f172a; padding-top: 6px; font-size: 10px; font-weight: bold; }
+        .page-break { page-break-before: always; break-before: page; }
+        @media print { @page { size: A4 landscape; margin: 5mm; } }
+    </style>
+</head>
+<body>${clone.innerHTML}</body>
+</html>`);
+                popup.document.close();
+                popup.focus();
+                setTimeout(() => popup.print(), 300);
+                return;
+            }
+            salvarRelatorioPDF();
+        }
+
+        function baixarRelatorioHTML() {
+            const container = document.getElementById('relatorio-print-container');
+            if (!container) return;
+            const clone = container.cloneNode(true);
+            const bar = clone.querySelector('#relatorio-preview-bar');
+            if (bar) bar.remove();
+
+            const htmlCompleto = `<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>Relatório - Diário de Classe</title>
+    <style>
+        body { font-family: Arial, sans-serif; color: #0f172a; margin: 16px; }
+        h1 { font-size: 15px; margin: 0 0 4px 0; text-transform: uppercase; }
+        h2 { font-size: 11px; margin: 12px 0 6px 0; text-transform: uppercase; }
+        table { width: 100%; border-collapse: collapse; font-size: 10px; }
+        th, td { border: 1px solid #94a3b8; padding: 5px 6px; }
+        th { background: #e2e8f0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        tbody tr:nth-child(odd) { background: #ffffff; }
+        tbody tr:nth-child(even) { background: #f1f5f9; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        .text-center { text-align: center; }
+        .text-left { text-align: left; }
+        .text-right { text-align: right; }
+        .flex { display: flex; justify-content: space-between; align-items: flex-start; }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 50px; }
+        .border-t { border-top: 1px solid #0f172a; padding-top: 6px; font-size: 10px; font-weight: bold; }
+        .page-break { page-break-before: always; break-before: page; }
+        @media print { @page { size: A4 landscape; margin: 5mm; } }
+    </style>
+</head>
+<body onload="window.print()">${clone.innerHTML}</body>
+</html>`;
+
+            const blob = new Blob([htmlCompleto], { type: 'text/html;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `relatorio_diario_${dataSelecionada}.html`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            mostrarToast('Relatório baixado em A4 Horizontal!');
+        }
+
+        // Exposição global para eventos onclick/onsubmit
+        window.verificarSenhaLogin = verificarSenhaLogin;
+        window.bloquearSistema = bloquearSistema;
+        window.alternarVisibilidadeSenha = alternarVisibilidadeSenha;
+        window.entrarNaTurma = entrarNaTurma;
+        window.irParaSistemaPontos = irParaSistemaPontos;
+        window.voltarParaInicio = voltarParaInicio;
+        window.abrirConfiguracoes = abrirConfiguracoes;
+        window.trocarTurma = trocarTurma;
+        window.mudarData = mudarData;
+        window.irParaData = irParaData;
+        window.mudarAba = mudarAba;
+        window.marcarPonto = marcarPonto;
+        window.abrirMenuCorPonto = abrirMenuCorPonto;
+        window.selecionarCorPonto = selecionarCorPonto;
+        window.concluirPontuacao = concluirPontuacao;
+        window.limparFiltroPeriodoPontos = limparFiltroPeriodoPontos;
+        window.marcarPresenca = marcarPresenca;
+        window.marcarTodosPresentes = marcarTodosPresentes;
+        window.salvarConteudoDia = salvarConteudoDia;
+        window.encerrarDiaESalvar = encerrarDiaESalvar;
+        window.exportarBackupJSON = exportarBackupJSON;
+        window.importarBackupJSON = importarBackupJSON;
+        window.fecharModal = fecharModal;
+        window.abrirModalEncerrarPeriodo = abrirModalEncerrarPeriodo;
+        window.confirmarEncerramentoPeriodo = confirmarEncerramentoPeriodo;
+        window.abrirModalAluno = abrirModalAluno;
+        window.confirmarAdicionarAluno = confirmarAdicionarAluno;
+        window.abrirModalTransferir = abrirModalTransferir;
+        window.confirmarTransferencia = confirmarTransferencia;
+        window.reativarAluno = reativarAluno;
+        window.abrirModalExcluirAluno = abrirModalExcluirAluno;
+        window.confirmarExclusaoAluno = confirmarExclusaoAluno;
+        window.abrirModalTurma = abrirModalTurma;
+        window.confirmarNovaTurma = confirmarNovaTurma;
+        window.abrirModalRelatorio = abrirModalRelatorio;
+        window.fecharPreviewRelatorio = fecharPreviewRelatorio;
+        window.salvarRelatorioPDF = salvarRelatorioPDF;
+        window.imprimirRelatorio = imprimirRelatorio;
+        window.baixarRelatorioHTML = baixarRelatorioHTML;
+
+        // Inicialização
+        verificarAutenticacaoInicial();
+        carregarCacheOffline();
+        renderizarTudo();
+    </script>
+
+    <!-- Sincronização em Nuvem com Firebase (Firestore) -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        let db = null;
+        let auth = null;
+        let currentUser = null;
+        let unsubscribeSnapshot = null;
+        let saveTimeout = null;
+        let ignorarProximoSnapshot = false;
+
+        function atualizarStatusNuvem(texto, tipo = 'ok') {
+            const elText = document.getElementById('save-status-text');
+            const elIcon = document.getElementById('save-status-icon');
+            const elBox = document.getElementById('save-status');
+            if (!elText || !elIcon || !elBox) return;
+
+            elText.textContent = texto;
+            if (tipo === 'saving') {
+                elIcon.className = 'fa-solid fa-rotate fa-spin';
+                elBox.className = 'flex items-center gap-2 text-xs px-3 py-1.5 rounded-full bg-sky-50 text-sky-700 border border-sky-200 font-medium';
+            } else if (tipo === 'error') {
+                elIcon.className = 'fa-solid fa-triangle-exclamation';
+                elBox.className = 'flex items-center gap-2 text-xs px-3 py-1.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 font-medium';
+            } else {
+                elIcon.className = 'fa-solid fa-cloud-check';
+                elBox.className = 'flex items-center gap-2 text-xs px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-medium';
+            }
+        }
+
+        async function salvarNoFirestore() {
+            if (!db || !currentUser) return;
+            try {
+                atualizarStatusNuvem('Salvando na nuvem...', 'saving');
+                ignorarProximoSnapshot = true;
+                const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'diario_escolar', 'estado_principal');
+                await setDoc(docRef, {
+                    payload: JSON.stringify(dbState),
+                    atualizadoEm: Date.now()
+                });
+                const hora = new Date().toLocaleTimeString('pt-BR');
+                atualizarStatusNuvem(`Salvo na nuvem às ${hora}`, 'ok');
+            } catch (err) {
+                console.error('Erro ao salvar no Firestore:', err);
+                atualizarStatusNuvem('Erro ao salvar na nuvem', 'error');
+            } finally {
+                setTimeout(() => { ignorarProximoSnapshot = false; }, 800);
+            }
+        }
+
+        function agendarSalvamentoFirestore() {
+            clearTimeout(saveTimeout);
+            saveTimeout = setTimeout(() => {
+                salvarNoFirestore();
+            }, 350);
+        }
+
+        // Sobrescreve salvarCacheOffline para também salvar na nuvem automaticamente
+        const salvarCacheLocalOriginal = window.salvarCacheOffline || salvarCacheOffline;
+        window.salvarCacheOffline = function() {
+            if (typeof salvarCacheLocalOriginal === 'function') {
+                salvarCacheLocalOriginal();
+            }
+            agendarSalvamentoFirestore();
+        };
+
+        async function iniciarFirebase() {
+            try {
+                if (typeof __firebase_config === 'undefined') {
+                    atualizarStatusNuvem('Salvo localmente', 'ok');
+                    return;
+                }
+                const firebaseConfig = JSON.parse(__firebase_config);
+                const app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                auth = getAuth(app);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                currentUser = auth.currentUser;
+                if (!currentUser) {
+                    atualizarStatusNuvem('Erro de autenticação', 'error');
+                    return;
+                }
+
+                const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'diario_escolar', 'estado_principal');
+                unsubscribeSnapshot = onSnapshot(docRef, (snap) => {
+                    if (ignorarProximoSnapshot) return;
+                    if (snap.exists()) {
+                        const data = snap.data();
+                        if (data && data.payload) {
+                            try {
+                                const remoto = JSON.parse(data.payload);
+                                if (remoto && Array.isArray(remoto.turmas)) {
+                                    dbState = remoto;
+                                    renderizarTudo();
+                                    const hora = new Date().toLocaleTimeString('pt-BR');
+                                    atualizarStatusNuvem(`Sincronizado às ${hora}`, 'ok');
+                                }
+                            } catch (e) {
+                                console.error('Erro ao ler dados da nuvem:', e);
+                            }
+                        }
+                    } else {
+                        // Primeiro acesso: envia o estado atual para a nuvem
+                        salvarNoFirestore();
+                    }
+                }, (error) => {
+                    console.error('Erro no listener do Firestore:', error);
+                    atualizarStatusNuvem('Sem conexão com nuvem', 'error');
+                });
+            } catch (e) {
+                console.error('Erro ao inicializar Firebase:', e);
+                atualizarStatusNuvem('Modo offline', 'error');
+            }
+        }
+
+        iniciarFirebase();
+    </script>
+</body>
+</html>
